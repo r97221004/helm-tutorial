@@ -48,7 +48,7 @@ _TODO_ — 建議先完成 [Kubernetes in Practice](https://github.com/r97221004
 
 **Part 4 — Creating Our Own Helm Charts**
 
-- [**Why Create Our Own Charts?**](docs/creating-charts/why-own-charts.md) — _TODO_
+- [**Why Create Our Own Charts?**](docs/creating-charts/why-own-charts.md) — six reasons to write a chart: your own app has none, values tailored to it, full control of the templates, versioned rollbacks, organization-wide standards, and public charts reused as dependencies.
 - [**Helm Chart Structure and Files**](docs/creating-charts/chart-structure.md) — _TODO_
 - [**Creating Our First Helm Chart**](docs/creating-charts/first-chart.md) — _TODO_
 - [**Introduction to Go Templates: Part 1**](docs/creating-charts/go-templates-1.md) — _TODO_
