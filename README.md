@@ -57,3 +57,8 @@ _TODO_ — 建議先完成 [Kubernetes in Practice](https://github.com/r97221004
 - [**Adding Values to values.yaml**](docs/creating-charts/values-yaml.md) — the NGINX chart's replicas, image, container port and Service as documented values, read with `{{ .Values }}`. *Lab:* override them with `--set` on a running release.
 - [**Using Release and Chart Information in Templates**](docs/creating-charts/built-in-objects.md) — names and selectors built from `.Release.Name` and `.Chart.Name`, and the image tag defaulting to `.Chart.AppVersion`. *Lab:* install the chart twice side by side and see what Helm adds.
 - [**Conditionally Deploying Kubernetes Resources**](docs/creating-charts/conditionals.md) — `service.enabled` wraps the whole Service in an `if`, and an inner `if` adds `nodePort` only for NodePort Services. *Lab:* switch the Service on and off on a running release.
+- [**Packaging Our Helm Chart**](docs/creating-charts/packaging.md) — _TODO_
+- [**Publishing Our Helm Chart with GitHub Pages**](docs/creating-charts/publishing-github-pages.md) — _TODO_
+- [**Installing Our Newly Published Helm Chart**](docs/creating-charts/installing-published-chart.md) — _TODO_
+- [**Creating New Charts with the Helm CLI**](docs/creating-charts/helm-create.md) — _TODO_
+- [**Recap: Building, Packaging, and Publishing Helm Charts**](docs/creating-charts/recap.md) — _TODO_

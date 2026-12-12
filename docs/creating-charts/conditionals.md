@@ -191,4 +191,4 @@ Compare the first and last versions of `service.yaml` side by side: the same Ser
 
 ---
 
-[← Using Release and Chart Information in Templates](built-in-objects.md) · [↑ Contents](../../README.md)
+[← Using Release and Chart Information in Templates](built-in-objects.md) · [↑ Contents](../../README.md) · [Packaging Our Helm Chart →](packaging.md)
