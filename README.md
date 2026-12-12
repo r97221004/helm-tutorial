@@ -48,4 +48,12 @@ _TODO_ — 建議先完成 [Kubernetes in Practice](https://github.com/r97221004
 
 **Part 4 — Creating Our Own Helm Charts**
 
-- [**Creating Our Own Helm Charts**](docs/creating-charts/overview.md) — _TODO_
+- [**Why Create Our Own Charts?**](docs/creating-charts/why-own-charts.md) — _TODO_
+- [**Helm Chart Structure and Files**](docs/creating-charts/chart-structure.md) — _TODO_
+- [**Creating Our First Helm Chart**](docs/creating-charts/first-chart.md) — _TODO_
+- [**Introduction to Go Templates: Part 1**](docs/creating-charts/go-templates-1.md) — _TODO_
+- [**Introduction to Go Templates: Part 2**](docs/creating-charts/go-templates-2.md) — _TODO_
+- [**Introduction to Go Templates: Part 3**](docs/creating-charts/go-templates-3.md) — _TODO_
+- [**Adding Values to values.yaml**](docs/creating-charts/values-yaml.md) — _TODO_
+- [**Using Release and Chart Information in Templates**](docs/creating-charts/built-in-objects.md) — _TODO_
+- [**Conditionally Deploying Kubernetes Resources**](docs/creating-charts/conditionals.md) — _TODO_
