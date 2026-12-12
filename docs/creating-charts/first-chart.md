@@ -248,20 +248,9 @@ kubectl get pods,svc      # only service/kubernetes remains
 
 Keep `~/charts/nginx`: the next pages build on it.
 
-### Or start with `helm create`
+### Why not `helm create`?
 
-`helm create` scaffolds a complete chart in one command, the layout from the [architecture page](../helm-intro/architecture.md#the-chart-files):
-
-```bash
-helm create demo
-ls -R demo
-```
-
-It's a good reference, but not a good first chart: its templates are full of `{{ include … }}`, `{{- with … }}` and `nindent`, and its `values.yaml` sets options you haven't met yet. Look at `demo/templates/tests/test-connection.yaml`, though: it's a test Pod with the `helm.sh/hook: test` annotation from the [previous page](chart-structure.md#tests). Once you've finished Part 4, those templates will read easily. For now, delete the scaffold:
-
-```bash
-rm -rf demo
-```
+`helm create` scaffolds a complete chart in one command. It's a good reference, but not a good first chart: its templates are full of `{{ include … }}`, `{{- with … }}` and `nindent`, and its `values.yaml` sets options you haven't met yet. Building the chart by hand first makes the scaffold readable later. [Creating New Charts with the Helm CLI](helm-create.md), at the end of this part, comes back to it.
 
 ---
 

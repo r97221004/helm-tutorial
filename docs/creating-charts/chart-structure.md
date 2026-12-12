@@ -175,7 +175,7 @@ Because it's a template, it can print the release's own names and ports, so its 
 
 `templates/tests/` is where charts keep test Pods: a Pod that, say, curls the app's Service and exits 0 if it answers. After an install, `helm test <release>` runs them and reports which passed.
 
-Unlike the two cases above, the name means nothing to Helm. A test is an ordinary template, rendered like any other, so it shows up in `helm template` output. What makes it a test is an annotation, `helm.sh/hook: test`: Helm then leaves it out of the install and creates the Pod only when you run `helm test`. Without the annotation, it's just a Pod, created on install wherever the file lives. WordPress ships no tests; `helm create` scaffolds one, `tests/test-connection.yaml`, which you'll see on the [next page](first-chart.md).
+Unlike the two cases above, the name means nothing to Helm. A test is an ordinary template, rendered like any other, so it shows up in `helm template` output. What makes it a test is an annotation, `helm.sh/hook: test`: Helm then leaves it out of the install and creates the Pod only when you run `helm test`. Without the annotation, it's just a Pod, created on install wherever the file lives. WordPress ships no tests; `helm create` scaffolds one, `tests/test-connection.yaml`, which you'll run on [Creating New Charts with the Helm CLI](helm-create.md).
 
 ### See the rules for yourself
 
