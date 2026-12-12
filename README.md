@@ -51,7 +51,7 @@ _TODO_ — 建議先完成 [Kubernetes in Practice](https://github.com/r97221004
 - [**Why Create Our Own Charts?**](docs/creating-charts/why-own-charts.md) — six reasons to write a chart: your own app has none, values tailored to it, full control of the templates, versioned rollbacks, organization-wide standards, and public charts reused as dependencies.
 - [**Helm Chart Structure and Files**](docs/creating-charts/chart-structure.md) — every file and folder in a chart, from `Chart.yaml` to `templates/tests/`, using the WordPress chart from Part 3. *Lab:* unpack it and see which files render.
 - [**Creating Our First Helm Chart**](docs/creating-charts/first-chart.md) — an NGINX chart by hand: `Chart.yaml`, plain YAML templates and `.helmignore`, checked with `helm template` and `helm lint`. *Lab:* install it and reach NGINX through its Service.
-- [**Introduction to Go Templates: Part 1**](docs/creating-charts/go-templates-1.md) — _TODO_
+- [**Introduction to Go Templates: Part 1**](docs/creating-charts/go-templates-1.md) — a sandbox chart for trying template syntax: `{{ .Values }}`, YAML vs. template comments, and trimming blank lines with `{{-` and `-}}`.
 - [**Introduction to Go Templates: Part 2**](docs/creating-charts/go-templates-2.md) — _TODO_
 - [**Introduction to Go Templates: Part 3**](docs/creating-charts/go-templates-3.md) — _TODO_
 - [**Adding Values to values.yaml**](docs/creating-charts/values-yaml.md) — _TODO_
