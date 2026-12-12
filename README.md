@@ -52,7 +52,7 @@ _TODO_ — 建議先完成 [Kubernetes in Practice](https://github.com/r97221004
 - [**Helm Chart Structure and Files**](docs/creating-charts/chart-structure.md) — every file and folder in a chart, from `Chart.yaml` to `templates/tests/`, using the WordPress chart from Part 3. *Lab:* unpack it and see which files render.
 - [**Creating Our First Helm Chart**](docs/creating-charts/first-chart.md) — an NGINX chart by hand: `Chart.yaml`, plain YAML templates and `.helmignore`, checked with `helm template` and `helm lint`. *Lab:* install it and reach NGINX through its Service.
 - [**Introduction to Go Templates: Part 1**](docs/creating-charts/go-templates-1.md) — a sandbox chart for trying template syntax: `{{ .Values }}`, YAML vs. template comments, and trimming blank lines with `{{-` and `-}}`.
-- [**Introduction to Go Templates: Part 2**](docs/creating-charts/go-templates-2.md) — _TODO_
+- [**Introduction to Go Templates: Part 2**](docs/creating-charts/go-templates-2.md) — what the `.` refers to (`.Values`, `.Release`, `.Chart`), calling functions like `lower` and `replace`, and chaining them with parentheses or pipes.
 - [**Introduction to Go Templates: Part 3**](docs/creating-charts/go-templates-3.md) — _TODO_
 - [**Adding Values to values.yaml**](docs/creating-charts/values-yaml.md) — _TODO_
 - [**Using Release and Chart Information in Templates**](docs/creating-charts/built-in-objects.md) — _TODO_
