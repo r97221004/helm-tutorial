@@ -1,0 +1,4 @@
+# Files to leave out when Helm loads or packages this chart.
+.env
+.DS_Store
+.git/
