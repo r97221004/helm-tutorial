@@ -59,6 +59,6 @@ _TODO_ — 建議先完成 [Kubernetes in Practice](https://github.com/r97221004
 - [**Conditionally Deploying Kubernetes Resources**](docs/creating-charts/conditionals.md) — `service.enabled` wraps the whole Service in an `if`, and an inner `if` adds `nodePort` only for NodePort Services. *Lab:* switch the Service on and off on a running release.
 - [**Packaging Our Helm Chart**](docs/creating-charts/packaging.md) — `helm package` turns the chart folder into `nginx-0.4.0.tgz`: what goes in it, how `.helmignore` and the version shape it, and signing. *Lab:* install the chart from the package.
 - [**Publishing Our Helm Chart with GitHub Pages**](docs/creating-charts/publishing-github-pages.md) — a public GitHub repository with Pages turned on becomes a chart repository: add the package, generate `index.yaml` with `helm repo index`, push. Plus chart-releaser and OCI as alternatives.
-- [**Installing Our Newly Published Helm Chart**](docs/creating-charts/installing-published-chart.md) — _TODO_
+- [**Installing Our Newly Published Helm Chart**](docs/creating-charts/installing-published-chart.md) — `helm repo add` your GitHub Pages repository, find the chart next to Bitnami's, check the download against its digest, and install, upgrade and roll back from it.
 - [**Creating New Charts with the Helm CLI**](docs/creating-charts/helm-create.md) — _TODO_
 - [**Recap: Building, Packaging, and Publishing Helm Charts**](docs/creating-charts/recap.md) — _TODO_
