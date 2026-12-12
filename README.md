@@ -55,5 +55,5 @@ _TODO_ — 建議先完成 [Kubernetes in Practice](https://github.com/r97221004
 - [**Introduction to Go Templates: Part 2**](docs/creating-charts/go-templates-2.md) — what the `.` refers to (`.Values`, `.Release`, `.Chart`), calling functions like `lower` and `replace`, and chaining them with parentheses or pipes.
 - [**Introduction to Go Templates: Part 3**](docs/creating-charts/go-templates-3.md) — `if`, `else if`, `else` and `end` with comparison functions like `eq`, trimmed with `{{-`, plus a summary of all three Go template pages.
 - [**Adding Values to values.yaml**](docs/creating-charts/values-yaml.md) — the NGINX chart's replicas, image, container port and Service as documented values, read with `{{ .Values }}`. *Lab:* override them with `--set` on a running release.
-- [**Using Release and Chart Information in Templates**](docs/creating-charts/built-in-objects.md) — _TODO_
+- [**Using Release and Chart Information in Templates**](docs/creating-charts/built-in-objects.md) — names and selectors built from `.Release.Name` and `.Chart.Name`, and the image tag defaulting to `.Chart.AppVersion`. *Lab:* install the chart twice side by side and see what Helm adds.
 - [**Conditionally Deploying Kubernetes Resources**](docs/creating-charts/conditionals.md) — _TODO_
