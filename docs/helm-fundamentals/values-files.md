@@ -128,18 +128,9 @@ A values file in Git gives you what `--set` never does:
 
 The one thing that doesn't belong in Git is a plain-text password, like the lab passwords in `wordpress.yaml`. For real installs, keep secrets in a Kubernetes Secret and reference it with `existingSecret`, or use a tool such as Sealed Secrets, SOPS or External Secrets.
 
-### Clean up
+### Keep the release
 
-When you're done with Part 3:
-
-```bash
-helm uninstall my-wordpress
-kubectl delete pvc data-my-wordpress-mariadb-0
-kubectl config set-context --current --namespace=default
-kubectl delete namespace wordpress
-```
-
-The [cleanup page](cleaning-up.md#a-cleanup-checklist) has the full checklist.
+Leave WordPress running if you're continuing: the next pages upgrade it with new values and a new chart version, then roll it back. Part 3's cleanup steps come at the end of those pages.
 
 ---
 
