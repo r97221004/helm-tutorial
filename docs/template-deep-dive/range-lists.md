@@ -48,8 +48,10 @@ Sometimes you need the number itself, though: say, to do something only when the
 To try it, temporarily put that line in place of the Deployment's `{{- if .Values.services }}`. It works while `services` exists. Now delete the `services` key from `values.yaml` and render:
 
 ```text
-Error: … error calling len: len of nil pointer
+Error: template: templating-deep-dive/templates/deployment.yaml:…: executing "templating-deep-dive/templates/deployment.yaml" at <len .Values.services>: error calling len: len of nil pointer
 ```
+
+This one is a single line. When a function like `len` itself returns the error, Helm 4 can't split it into steps and prints Go's message as it is, starting with `template:`.
 
 A missing key is `nil`, and `len` can't measure nothing. The fix is to fall back on an empty list before measuring:
 
@@ -113,7 +115,12 @@ helm template my-release .
 ```
 
 ```text
-Error: … error calling include: … executing "templating-deep-dive.fullname" at <.Release.Name>: nil pointer evaluating interface {}.Name
+Error: templating-deep-dive/templates/service.yaml:…
+  executing "templating-deep-dive/templates/service.yaml" at <include "templating-deep-dive.fullname" .>:
+    error calling include:
+templating-deep-dive/templates/_helpers.tpl:…
+  executing "templating-deep-dive.fullname" at <.Release.Name>:
+    nil pointer evaluating interface {}.Name
 ```
 
 ### Inside `range`, the dot moves
@@ -134,7 +141,9 @@ You saw this coming on the [previous page](variable-scopes.md): `$` always holds
 Render again:
 
 ```text
-Error: … executing "templating-deep-dive/templates/service.yaml" at <.Values.containerPorts.http>: nil pointer evaluating interface {}.containerPorts
+Error: templating-deep-dive/templates/service.yaml:…
+  executing "templating-deep-dive/templates/service.yaml" at <.Values.containerPorts.http>:
+    nil pointer evaluating interface {}.containerPorts
 ```
 
 One more. `.Values` also starts with the dot, and the item has no `Values` either. Make it `$.Values.containerPorts.http`. Now it renders. Inside a `range`, anything from the top-level object needs `$`: `$.Values`, `$.Release`, `$.Chart`, and the context you pass to `include`. [Understanding the Dot](dot-variable.md) goes deeper.

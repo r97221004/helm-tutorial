@@ -112,7 +112,9 @@ helm template my-release . --set podSecurityContext=null --show-only templates/d
 The `with` version renders fine, with no `securityContext`. A missing value is empty, so the block never runs. The long version from the start of the page would fail instead:
 
 ```text
-Error: … at <.Values.podSecurityContext.enabled>: nil pointer evaluating interface {}.enabled
+Error: templating-deep-dive/templates/deployment.yaml:…
+  executing "templating-deep-dive/templates/deployment.yaml" at <.Values.podSecurityContext.enabled>:
+    nil pointer evaluating interface {}.enabled
 ```
 
 That's the [nil pointer catch](../creating-charts/go-templates-3.md#more-conditions) from Part 3: you can't read `.enabled` from something that doesn't exist. `with` sidesteps it. Inside the block, the value is guaranteed to exist and not be empty. And because it's a map, a missing key like `.enabled` just reads as empty, with no error. One `with` covers all the cases:

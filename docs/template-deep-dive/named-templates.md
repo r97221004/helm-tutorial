@@ -138,8 +138,15 @@ That second argument matters. Pass something else and see what happens. Change t
 ```
 
 ```text
-Error: … executing "templating-deep-dive.fullname" at <.Release.Name>: nil pointer evaluating interface {}.Name
+Error: templating-deep-dive/templates/deployment.yaml:…
+  executing "templating-deep-dive/templates/deployment.yaml" at <include "templating-deep-dive.fullname" .Values>:
+    error calling include:
+templating-deep-dive/templates/_helpers.tpl:…
+  executing "templating-deep-dive.fullname" at <.Release.Name>:
+    nil pointer evaluating interface {}.Name
 ```
+
+Helm 4 lays an error like this out as a trace, outermost first. Each step shows a file and line, what was running there, and what went wrong. Here the first step is the `include` in `deployment.yaml`. The second is inside the `fullname` template, where reading `.Release.Name` failed. Read the last line for the cause and the steps above it for how the render got there. Line and column numbers are left out here as `…`.
 
 Inside the template, `.` is now `.Values`, so `.Release.Name` means `.Values.Release.Name`. There's no `Release` in the values, so there's nothing to read `Name` from. A template can only see what it's given. Change the argument back to `.`.
 

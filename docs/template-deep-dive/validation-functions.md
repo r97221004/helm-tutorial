@@ -128,12 +128,18 @@ On its own, `fail` is useless. Its job is to be the body of an `if` whose condit
 ```
 
 ```text
-Error: templating-deep-dive/templates/validation.yaml:…
-  executing "templating-deep-dive/templates/validation.yaml" at <le .runAsUser 0>:
-    error calling le: incompatible types for comparison
+Error: template: templating-deep-dive/templates/validation.yaml:…: executing "templating-deep-dive/templates/validation.yaml" at <le .runAsUser 0>: error calling le: incompatible types for comparison
 ```
 
-This error looks different from the ones `required` and `fail` give. Helm 4 prints its own errors, the messages from `required` and `fail`, as one line: `execution error at (…): message`. Any other error while rendering is laid out over several lines: where it happened, what was running, and what went wrong.
+This error looks different from the ones `required` and `fail` give. Helm 4 shows errors in three layouts:
+
+| Error | Layout | Example |
+|-------|--------|---------|
+| from `required` or `fail` | one line, `execution error at (…): message` | the checks on this page |
+| reading a field of something missing | a multi-line trace, outermost step first | the nil pointer on [Named Templates](named-templates.md#what-the-dot-passes) |
+| returned by a function, like `le` or `len` | Go's own message on one line, starting with `template:` | this one |
+
+In every layout, the file and line say where, and the end of the message says why.
 
 The [type trap](template-functions-pipelines.md#operators-are-functions-too) from the start of this part: `values.yaml` numbers are decimals, and `0` in the template is a whole number. Convert first with `int`. Written as a pipe, that's `.runAsUser | int | le 0`, but read the order carefully. The pipe passes its value **last**, so `le 0` gives `le 0 value`, which means "0 ≤ value". That's the opposite test. Use parentheses for comparisons instead:
 
