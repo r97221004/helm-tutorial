@@ -1,0 +1,7 @@
+# Switch from a fixed replica count to a HorizontalPodAutoscaler.
+# Upgrade:  helm upgrade my-wordpress bitnami/wordpress --version 34.2.7 -f wordpress.yaml -f wordpress-autoscale.yaml
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 10

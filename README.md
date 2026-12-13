@@ -45,6 +45,10 @@ _TODO_ — 建議先完成 [Kubernetes in Practice](https://github.com/r97221004
 - [**Cleaning Up Kubernetes Resources**](docs/helm-fundamentals/cleaning-up.md) — the zombie volume problem, and a cleanup checklist. *Lab:* reinstall onto a leftover PVC and watch it fail.
 - [**Setting Values via the CLI**](docs/helm-fundamentals/values-cli.md) — `--set` syntax, the type trap, and which values survive an upgrade.
 - [**Setting Values via Files**](docs/helm-fundamentals/values-files.md) — values files with `-f`, layering, precedence, and keeping them in Git.
+- [**Upgrading Releases: Setting New Values**](docs/helm-fundamentals/upgrading-values.md) — `helm upgrade` instead of reinstalling: switch WordPress to an autoscaler with a values file, pin `--version`, the `--reuse-values` trade-off, and comparing revisions with `helm history` and `--revision`.
+- [**Upgrading Releases: Setting New Chart Versions**](docs/helm-fundamentals/upgrading-versions.md) — find newer versions with `helm search repo --versions`, read `MAJOR.MINOR.PATCH` before upgrading, which chart's defaults each values flag keeps, and why a patch upgrade restarted every Pod without changing the image.
+- [**Rollbacks in Helm**](docs/helm-fundamentals/rollbacks.md) — break an upgrade with an image that doesn't exist, see why Helm still says `deployed`, `helm rollback` to a revision number, and what a rollback doesn't undo: ReplicaSets, volumes, data and your values file.
+- [**Upgrading Releases: Useful CLI Flags**](docs/helm-fundamentals/upgrade-flags.md) — Helm 4's renamed flags, `--wait` and `--timeout`, `--rollback-on-failure` (formerly `--atomic`) rolling back a broken upgrade on its own, what `--cleanup-on-fail` cleans, a command for pipelines, and Part 3's cleanup.
 
 **Part 4 — Creating Our Own Helm Charts**
 

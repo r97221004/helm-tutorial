@@ -146,4 +146,4 @@ The rest of Part 4 builds a chart from scratch. The [next page](chart-structure.
 
 ---
 
-[← Setting Values via Files](../helm-fundamentals/values-files.md) · [↑ Contents](../../README.md) · [Helm Chart Structure and Files →](chart-structure.md)
+[← Upgrading Releases: Useful CLI Flags](../helm-fundamentals/upgrade-flags.md) · [↑ Contents](../../README.md) · [Helm Chart Structure and Files →](chart-structure.md)
