@@ -47,7 +47,7 @@ _TODO_ — 建議先完成 [Kubernetes in Practice](https://github.com/r97221004
 - [**Setting Values via Files**](docs/helm-fundamentals/values-files.md) — values files with `-f`, layering, precedence, and keeping them in Git.
 - [**Upgrading Releases: Setting New Values**](docs/helm-fundamentals/upgrading-values.md) — `helm upgrade` instead of reinstalling: switch WordPress to an autoscaler with a values file, pin `--version`, the `--reuse-values` trade-off, and comparing revisions with `helm history` and `--revision`.
 - [**Upgrading Releases: Setting New Chart Versions**](docs/helm-fundamentals/upgrading-versions.md) — find newer versions with `helm search repo --versions`, read `MAJOR.MINOR.PATCH` before upgrading, which chart's defaults each values flag keeps, and why a patch upgrade restarted every Pod without changing the image.
-- [**Rollbacks in Helm**](docs/helm-fundamentals/rollbacks.md) — _TODO_
+- [**Rollbacks in Helm**](docs/helm-fundamentals/rollbacks.md) — break an upgrade with an image that doesn't exist, see why Helm still says `deployed`, `helm rollback` to a revision number, and what a rollback doesn't undo: ReplicaSets, volumes, data and your values file.
 - [**A Note on the --atomic Flag**](docs/helm-fundamentals/atomic-flag.md) — _TODO_
 - [**Upgrading Releases: Useful CLI Flags**](docs/helm-fundamentals/upgrade-flags.md) — _TODO_
 
