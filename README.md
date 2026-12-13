@@ -66,7 +66,7 @@ _TODO_ — 建議先完成 [Kubernetes in Practice](https://github.com/r97221004
 **Part 5 — Go Template Deep-Dive**
 
 - [**Template Functions and Pipelines**](docs/template-deep-dive/template-functions-pipelines.md) — a new sandbox chart, where to find Helm's hundreds of functions, why `and` and `eq` are functions too, and printing `list` and `dict` results as YAML with `toYaml | nindent`.
-- [**Named Templates**](docs/template-deep-dive/named-templates.md) — _TODO_
+- [**Named Templates**](docs/template-deep-dive/named-templates.md) — `define` a name and labels once in `_helpers.tpl`, `include` them with the right `nindent`, and split selector labels from labels that change.
 - [**If and If-Else Statements**](docs/template-deep-dive/if-else.md) — _TODO_
 - [**Variables**](docs/template-deep-dive/variables.md) — _TODO_
 - [**Variable Scopes**](docs/template-deep-dive/variable-scopes.md) — _TODO_
