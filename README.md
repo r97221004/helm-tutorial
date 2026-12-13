@@ -72,7 +72,7 @@ _TODO_ — 建議先完成 [Kubernetes in Practice](https://github.com/r97221004
 - [**Variable Scopes**](docs/template-deep-dive/variable-scopes.md) — a variable lives from its `:=` to the end of its block: why another template or the code after an `if` can't see it, and how `:=` inside an `if` silently ignores a value.
 - [**Using range to Iterate over Lists**](docs/template-deep-dive/range-lists.md) — `service` becomes a `services` list: `range` with an index and an item, `$` once the dot moves, `---` between generated objects, and why index-based names aren't stable.
 - [**Using range to Iterate over Dictionaries**](docs/template-deep-dive/range-dictionaries.md) — `services` becomes a map: `range $key, $value`, keys visited in sorted order, names that survive reordering, and why maps are easier to override than lists.
-- [**Understanding the Dot**](docs/template-deep-dive/dot-variable.md) — _TODO_
+- [**Understanding the Dot**](docs/template-deep-dive/dot-variable.md) — print `.` and `$` from inside and outside a `range` to see what they hold, why `include` needed `$`, reading fields as `.type`, and which blocks move the dot.
 - [**Using with Blocks**](docs/template-deep-dive/with-blocks.md) — _TODO_
 - [**Validation Functions**](docs/template-deep-dive/validation-functions.md) — _TODO_
 - [**Implementing Custom Validation Logic**](docs/template-deep-dive/custom-validation.md) — _TODO_
