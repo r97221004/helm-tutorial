@@ -1,0 +1,9 @@
+{{- with .Values.podSecurityContext }}
+{{- if .enabled }}
+{{- $_ := required "podSecurityContext.runAsUser is required when podSecurityContext.enabled is true" .runAsUser }}
+{{- $_ := required "podSecurityContext.fsGroup is required when podSecurityContext.enabled is true" .fsGroup }}
+{{- if le (int .runAsUser) 0 }}
+{{- fail "Containers must not run as root. Set podSecurityContext.runAsUser to a UID greater than 0." }}
+{{- end }}
+{{- end }}
+{{- end }}
