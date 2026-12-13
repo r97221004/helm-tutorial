@@ -1,0 +1,31 @@
+## @param customName Custom name for the chart's Kubernetes objects; defaults to {{ .Release.Name }}-{{ .Chart.Name }}
+customName: ""
+
+## @param replicaCount Number of NGINX replicas to deploy
+replicaCount: 1
+
+## NGINX image
+## @param image.name NGINX image to use
+## @param image.tag NGINX image tag to use; empty means the chart's appVersion
+image:
+  name: nginx
+  tag: ""
+
+## NGINX container ports
+## @param containerPorts.http Port NGINX listens on inside the container
+containerPorts:
+  http: 80
+
+## NGINX Services, keyed by name; set services to null to create none
+## @param services Map of Services. Each key becomes part of the Service's name; each value has the fields below
+## @param services.<name>.type Type of the Service in front of the NGINX Pods
+## @param services.<name>.port Port the Service receives requests on
+## @param services.<name>.nodePort Fixed node port when type is NodePort or LoadBalancer; leave it out to let Kubernetes pick one
+services:
+  internal:
+    type: ClusterIP
+    port: 80
+  external:
+    type: NodePort
+    port: 80
+    nodePort: 30007
