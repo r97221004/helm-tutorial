@@ -69,7 +69,7 @@ _TODO_ — 建議先完成 [Kubernetes in Practice](https://github.com/r97221004
 - [**Named Templates**](docs/template-deep-dive/named-templates.md) — `define` a name and labels once in `_helpers.tpl`, `include` them with the right `nindent`, and split selector labels from labels that change.
 - [**If and If-Else Statements**](docs/template-deep-dive/if-else.md) — the Service moves into the sandbox on the shared helpers, one value switches parts of two templates, and a whole `if`/`else` fits on one line once its spaces are trimmed.
 - [**Variables**](docs/template-deep-dive/variables.md) — a `customName` value the user can set: create a variable with `:=`, change it with `=`, keep stray newlines out of named templates, then replace it all with `default`.
-- [**Variable Scopes**](docs/template-deep-dive/variable-scopes.md) — _TODO_
+- [**Variable Scopes**](docs/template-deep-dive/variable-scopes.md) — a variable lives from its `:=` to the end of its block: why another template or the code after an `if` can't see it, and how `:=` inside an `if` silently ignores a value.
 - [**Using range to Iterate over Lists**](docs/template-deep-dive/range-lists.md) — _TODO_
 - [**Using range to Iterate over Dictionaries**](docs/template-deep-dive/range-dictionaries.md) — _TODO_
 - [**Understanding the Dot**](docs/template-deep-dive/dot-variable.md) — _TODO_
