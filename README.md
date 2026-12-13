@@ -68,7 +68,7 @@ _TODO_ — 建議先完成 [Kubernetes in Practice](https://github.com/r97221004
 - [**Template Functions and Pipelines**](docs/template-deep-dive/template-functions-pipelines.md) — a new sandbox chart, where to find Helm's hundreds of functions, why `and` and `eq` are functions too, and printing `list` and `dict` results as YAML with `toYaml | nindent`.
 - [**Named Templates**](docs/template-deep-dive/named-templates.md) — `define` a name and labels once in `_helpers.tpl`, `include` them with the right `nindent`, and split selector labels from labels that change.
 - [**If and If-Else Statements**](docs/template-deep-dive/if-else.md) — the Service moves into the sandbox on the shared helpers, one value switches parts of two templates, and a whole `if`/`else` fits on one line once its spaces are trimmed.
-- [**Variables**](docs/template-deep-dive/variables.md) — _TODO_
+- [**Variables**](docs/template-deep-dive/variables.md) — a `customName` value the user can set: create a variable with `:=`, change it with `=`, keep stray newlines out of named templates, then replace it all with `default`.
 - [**Variable Scopes**](docs/template-deep-dive/variable-scopes.md) — _TODO_
 - [**Using range to Iterate over Lists**](docs/template-deep-dive/range-lists.md) — _TODO_
 - [**Using range to Iterate over Dictionaries**](docs/template-deep-dive/range-dictionaries.md) — _TODO_

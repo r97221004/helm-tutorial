@@ -208,7 +208,7 @@ Each `if` multiplies the outputs a template can produce. To know what one file r
 - **Prefer a value over a condition.** If users need a different number of replicas per environment, let them set `replicaCount` in each environment's values file, as in [Setting Values via Files](../helm-fundamentals/values-files.md). Don't hard-code the environments into the template.
 - **Render every branch.** Run `helm template` with `--set` for each case, as above. A branch nobody renders is a branch nobody tested.
 
-The [next page](variables.md) introduces variables, starting with that cleaner way to write the `replicas` choice.
+The [next page](variables.md) introduces variables, including that cleaner way to write the `replicas` choice.
 
 ---
 
