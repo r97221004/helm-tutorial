@@ -21,4 +21,4 @@ The [cleanup page](cleaning-up.md#a-cleanup-checklist) has the full checklist.
 
 ---
 
-[← A Note on the --atomic Flag](atomic-flag.md) · [↑ Contents](../../README.md) · [Why Create Our Own Charts? →](../creating-charts/why-own-charts.md)
+[← Rollbacks in Helm](rollbacks.md) · [↑ Contents](../../README.md) · [Why Create Our Own Charts? →](../creating-charts/why-own-charts.md)

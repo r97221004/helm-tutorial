@@ -82,7 +82,7 @@ REVISION  STATUS      CHART              APP VERSION  DESCRIPTION
 4         deployed    wordpress-34.2.16  7.2.0        Upgrade complete
 ```
 
-Revision 4 is `deployed`, the status of a working release. By default `helm upgrade` sends the objects to the API server and stops there; it never checks whether the Pods start. So `deployed` means "Kubernetes accepted the YAML", not "the app works". The [next page](atomic-flag.md) makes Helm wait and judge.
+Revision 4 is `deployed`, the status of a working release. By default `helm upgrade` sends the objects to the API server and stops there; it never checks whether the Pods start. So `deployed` means "Kubernetes accepted the YAML", not "the app works". The [next page](upgrade-flags.md) makes Helm wait and judge.
 
 ### Roll back
 
@@ -109,7 +109,7 @@ my-wordpress-mariadb-0          1/1     Running   0          21m
 
 The broken Pod is gone, and the two good ones were never touched: revision 3's Pod template is the one they already run, so the Deployment only had to scale the broken ReplicaSet down to zero.
 
-That was checked by hand, though. Like `helm upgrade`, `helm rollback` by default only sends the YAML and reports success; it doesn't wait for the Pods. Add `--wait` to make it wait until they're ready; the [next page](atomic-flag.md) covers waiting in detail.
+That was checked by hand, though. Like `helm upgrade`, `helm rollback` by default only sends the YAML and reports success; it doesn't wait for the Pods. Add `--wait` to make it wait until they're ready; the [next page](upgrade-flags.md) covers waiting in detail.
 
 ### A rollback is a new revision
 
@@ -194,8 +194,8 @@ Rollback is the fast way back to a state you know worked, while you find out wha
 - **The new version changed data.** A chart upgrade that migrated the database can't be undone by restoring YAML; the old version may not even start on the migrated data. That's why the [previous page](upgrading-versions.md#read-the-version-number) says to back up before a major upgrade.
 - **The failure was outside the chart.** A full node, a missing Secret, a registry outage: rolling back changes nothing, because the old revision depends on the same things.
 
-The broken upgrade above was easy to spot because we caused it. In a pipeline nobody watches the Pods. The [next page](atomic-flag.md) makes Helm wait for the release to become ready and roll back on its own if it doesn't.
+The broken upgrade above was easy to spot because we caused it. In a pipeline nobody watches the Pods. The [next page](upgrade-flags.md) makes Helm wait for the release to become ready and roll back on its own if it doesn't.
 
 ---
 
-[← Upgrading Releases: Setting New Chart Versions](upgrading-versions.md) · [↑ Contents](../../README.md) · [A Note on the --atomic Flag →](atomic-flag.md)
+[← Upgrading Releases: Setting New Chart Versions](upgrading-versions.md) · [↑ Contents](../../README.md) · [Upgrading Releases: Useful CLI Flags →](upgrade-flags.md)
