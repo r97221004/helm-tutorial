@@ -1,0 +1,7 @@
+numbers: {{ list 1 2 3 | toYaml | nindent 2 }}
+
+config:
+  values:
+    numbers: {{ list 1 2 3 4 5 6 | toYaml | nindent 6 }}
+
+myDict: {{ dict "primitive" "myString" "complex" (dict "key1" "value1") | toYaml | nindent 2 }}
