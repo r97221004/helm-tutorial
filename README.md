@@ -62,3 +62,17 @@ _TODO_ — 建議先完成 [Kubernetes in Practice](https://github.com/r97221004
 - [**Installing Our Newly Published Helm Chart**](docs/creating-charts/installing-published-chart.md) — `helm repo add` your GitHub Pages repository, find the chart next to Bitnami's, check the download against its digest, and install, upgrade and roll back from it.
 - [**Creating New Charts with the Helm CLI**](docs/creating-charts/helm-create.md) — `helm create` scaffolds a full chart: what matches the NGINX chart, what's new (`include`, `with`, `toYaml`), and how to turn the scaffold into your own. *Lab:* install it and run `helm test`.
 - [**Recap: Building, Packaging, and Publishing Helm Charts**](docs/creating-charts/recap.md) — the whole process in one diagram, each step mapped to its page, a release checklist, and what real charts add next.
+
+**Part 5 — Go Template Deep-Dive**
+
+- [**Template Functions and Pipelines**](docs/template-deep-dive/template-functions-pipelines.md) — _TODO_
+- [**Named Templates**](docs/template-deep-dive/named-templates.md) — _TODO_
+- [**If and If-Else Statements**](docs/template-deep-dive/if-else.md) — _TODO_
+- [**Variables**](docs/template-deep-dive/variables.md) — _TODO_
+- [**Variable Scopes**](docs/template-deep-dive/variable-scopes.md) — _TODO_
+- [**Using range to Iterate over Lists**](docs/template-deep-dive/range-lists.md) — _TODO_
+- [**Using range to Iterate over Dictionaries**](docs/template-deep-dive/range-dictionaries.md) — _TODO_
+- [**Understanding the Dot**](docs/template-deep-dive/dot-variable.md) — _TODO_
+- [**Using with Blocks**](docs/template-deep-dive/with-blocks.md) — _TODO_
+- [**Validation Functions**](docs/template-deep-dive/validation-functions.md) — _TODO_
+- [**Implementing Custom Validation Logic**](docs/template-deep-dive/custom-validation.md) — _TODO_

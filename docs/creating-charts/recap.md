@@ -103,4 +103,4 @@ Each one is something you've already met in passing. They all slot into the same
 
 ---
 
-[← Creating New Charts with the Helm CLI](helm-create.md) · [↑ Contents](../../README.md)
+[← Creating New Charts with the Helm CLI](helm-create.md) · [↑ Contents](../../README.md) · [Template Functions and Pipelines →](../template-deep-dive/template-functions-pipelines.md)
