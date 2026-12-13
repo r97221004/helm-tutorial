@@ -1,0 +1,5 @@
+apiVersion: v2
+name: templating-deep-dive
+description: A sandbox chart for exploring Go template features. Render it with helm template; never install it.
+version: 0.1.0
+appVersion: "0.1.0"
