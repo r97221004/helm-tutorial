@@ -118,7 +118,7 @@ app-chart/
         └── test-connection.yaml   # a test Pod that helm test runs
 ```
 
-Many charts also add a `README.md` and a `values.schema.json` by hand. You'll build a chart file by file in [Part 4](../creating-charts/overview.md).
+Many charts also add a `README.md` and a `values.schema.json` by hand. You'll build a chart file by file in [Part 4](../creating-charts/why-own-charts.md).
 
 ### Common operations
 
@@ -132,7 +132,7 @@ The commands split into two groups: working with **charts** (the package, on the
 | `helm push` / `helm pull` | upload a package to an OCI registry / download one |
 | `helm repo add` / `helm repo update` | register a classic HTTP repository / refresh its index |
 
-On the release side are the lifecycle commands from [Benefits](benefits.md#-simpler-deployments): `install`, `upgrade`, `rollback`, `uninstall`, plus `list`, `history`, `status` and `test` to inspect them. [Helm Fundamentals](../helm-fundamentals/managing-repositories.md) puts the repository and release commands into practice; [Part 4](../creating-charts/overview.md) covers creating and packaging charts.
+On the release side are the lifecycle commands from [Benefits](benefits.md#-simpler-deployments): `install`, `upgrade`, `rollback`, `uninstall`, plus `list`, `history`, `status` and `test` to inspect them. [Helm Fundamentals](../helm-fundamentals/managing-repositories.md) puts the repository and release commands into practice; [Part 4](../creating-charts/why-own-charts.md) covers creating and packaging charts.
 
 ### What happens on `helm install`
 

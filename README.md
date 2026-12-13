@@ -48,4 +48,17 @@ _TODO_ — 建議先完成 [Kubernetes in Practice](https://github.com/r97221004
 
 **Part 4 — Creating Our Own Helm Charts**
 
-- [**Creating Our Own Helm Charts**](docs/creating-charts/overview.md) — _TODO_
+- [**Why Create Our Own Charts?**](docs/creating-charts/why-own-charts.md) — six reasons to write a chart: your own app has none, values tailored to it, full control of the templates, versioned rollbacks, organization-wide standards, and public charts reused as dependencies.
+- [**Helm Chart Structure and Files**](docs/creating-charts/chart-structure.md) — every file and folder in a chart, from `Chart.yaml` to `templates/tests/`, using the WordPress chart from Part 3. *Lab:* unpack it and see which files render.
+- [**Creating Our First Helm Chart**](docs/creating-charts/first-chart.md) — an NGINX chart by hand: `Chart.yaml`, plain YAML templates and `.helmignore`, checked with `helm template` and `helm lint`. *Lab:* install it and reach NGINX through its Service.
+- [**Introduction to Go Templates: Part 1**](docs/creating-charts/go-templates-1.md) — a sandbox chart for trying template syntax: `{{ .Values }}`, YAML vs. template comments, and trimming blank lines with `{{-` and `-}}`.
+- [**Introduction to Go Templates: Part 2**](docs/creating-charts/go-templates-2.md) — what the `.` refers to (`.Values`, `.Release`, `.Chart`), calling functions like `lower` and `replace`, and chaining them with parentheses or pipes.
+- [**Introduction to Go Templates: Part 3**](docs/creating-charts/go-templates-3.md) — `if`, `else if`, `else` and `end` with comparison functions like `eq`, trimmed with `{{-`, plus a summary of all three Go template pages.
+- [**Adding Values to values.yaml**](docs/creating-charts/values-yaml.md) — the NGINX chart's replicas, image, container port and Service as documented values, read with `{{ .Values }}`. *Lab:* override them with `--set` on a running release.
+- [**Using Release and Chart Information in Templates**](docs/creating-charts/built-in-objects.md) — names and selectors built from `.Release.Name` and `.Chart.Name`, and the image tag defaulting to `.Chart.AppVersion`. *Lab:* install the chart twice side by side and see what Helm adds.
+- [**Conditionally Deploying Kubernetes Resources**](docs/creating-charts/conditionals.md) — `service.enabled` wraps the whole Service in an `if`, and an inner `if` adds `nodePort` only for NodePort Services. *Lab:* switch the Service on and off on a running release.
+- [**Packaging Our Helm Chart**](docs/creating-charts/packaging.md) — `helm package` turns the chart folder into `nginx-0.4.0.tgz`: what goes in it, how `.helmignore` and the version shape it, and signing. *Lab:* install the chart from the package.
+- [**Publishing Our Helm Chart with GitHub Pages**](docs/creating-charts/publishing-github-pages.md) — a public GitHub repository with Pages turned on becomes a chart repository: add the package, generate `index.yaml` with `helm repo index`, push. Plus chart-releaser and OCI as alternatives.
+- [**Installing Our Newly Published Helm Chart**](docs/creating-charts/installing-published-chart.md) — `helm repo add` your GitHub Pages repository, find the chart next to Bitnami's, check the download against its digest, and install, upgrade and roll back from it.
+- [**Creating New Charts with the Helm CLI**](docs/creating-charts/helm-create.md) — `helm create` scaffolds a full chart: what matches the NGINX chart, what's new (`include`, `with`, `toYaml`), and how to turn the scaffold into your own. *Lab:* install it and run `helm test`.
+- [**Recap: Building, Packaging, and Publishing Helm Charts**](docs/creating-charts/recap.md) — the whole process in one diagram, each step mapped to its page, a release checklist, and what real charts add next.

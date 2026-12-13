@@ -1,0 +1,5 @@
+apiVersion: v2
+name: intro-go-templating
+description: A sandbox chart for trying out Go template syntax. Render it with helm template; never install it.
+version: 0.1.0
+appVersion: "0.1.0"

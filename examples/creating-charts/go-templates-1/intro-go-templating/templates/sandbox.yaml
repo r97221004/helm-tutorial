@@ -1,0 +1,8 @@
+# I am a YAML comment and I will remain in the output
+{{- /* I am a template comment and I will be removed */}}
+test: {{ .Values.test }}
+labels:
+  {{- /* The app label comes from the release */}}
+  app: {{ .Release.Name }}
+  {{- /* The chart label comes from the chart */}}
+  chart: {{ .Chart.Name }}

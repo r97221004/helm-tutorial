@@ -263,7 +263,7 @@ web:
 
 Notice two things:
 
-- **The label is written as one expression, not typed by hand.** With release `my-app`, the selector and the Pod labels both become `app: my-app-web`. Install it as `shop` and both become `app: shop-web`. As long as every file uses that same expression, they stay in sync, which removes the selector-typo problem from above. Real charts go one step further and define labels once in a shared helper that every template includes, so there's a single place to get them right; you'll write one in [Part 4](../creating-charts/overview.md).
+- **The label is written as one expression, not typed by hand.** With release `my-app`, the selector and the Pod labels both become `app: my-app-web`. Install it as `shop` and both become `app: shop-web`. As long as every file uses that same expression, they stay in sync, which removes the selector-typo problem from above. Real charts go one step further and define labels once in a shared helper that every template includes, so there's a single place to get them right; you'll write one in [Part 4](../creating-charts/why-own-charts.md).
 - **What differs per install comes from values.** The image tag defaults to the chart's `appVersion`, so installing chart 2.1.0 deploys app 1.4.2 unless you override `web.tag`. The same chart serves every environment, with a small values file for each:
 
   ```yaml

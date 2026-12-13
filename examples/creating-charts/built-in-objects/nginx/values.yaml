@@ -1,0 +1,21 @@
+## @param replicaCount Number of NGINX replicas to deploy
+replicaCount: 1
+
+## NGINX image
+## @param image.name NGINX image to use
+## @param image.tag NGINX image tag to use; empty means the chart's appVersion
+image:
+  name: nginx
+  tag: ""
+
+## NGINX container ports
+## @param containerPorts.http Port NGINX listens on inside the container
+containerPorts:
+  http: 80
+
+## NGINX Service
+## @param service.type Type of the Service in front of the NGINX Pods
+## @param service.port Port the Service receives requests on
+service:
+  type: ClusterIP
+  port: 80

@@ -1,0 +1,17 @@
+release: {{ .Release.Name }}
+namespace: {{ .Release.Namespace }}
+chart: {{ .Chart.Name }}
+chartVersion: {{ .Chart.Version }}
+
+{{- /* Functions: name arg1 arg2 ... */}}
+lower: {{ lower .Values.test }}
+replace: {{ replace " " "-" .Values.test }}
+
+{{- /* Combining functions */}}
+grouped: {{ lower (replace " " "-" .Values.test) }}
+piped: {{ replace " " "-" .Values.test | lower }}
+pipedOtherOrder: {{ .Values.test | lower | replace " " "-" }}
+
+{{- /* When the order matters */}}
+replaceThenLower: {{ replace "I" "E" .Values.test | lower }}
+lowerThenReplace: {{ .Values.test | lower | replace "I" "E" }}

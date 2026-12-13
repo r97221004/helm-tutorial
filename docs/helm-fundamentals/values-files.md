@@ -143,4 +143,4 @@ The [cleanup page](cleaning-up.md#a-cleanup-checklist) has the full checklist.
 
 ---
 
-[← Setting Values via the CLI](values-cli.md) · [↑ Contents](../../README.md) · [Creating Our Own Helm Charts →](../creating-charts/overview.md)
+[← Setting Values via the CLI](values-cli.md) · [↑ Contents](../../README.md) · [Why Create Our Own Charts? →](../creating-charts/why-own-charts.md)
