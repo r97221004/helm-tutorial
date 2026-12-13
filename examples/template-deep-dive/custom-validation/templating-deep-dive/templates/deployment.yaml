@@ -1,0 +1,30 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "templating-deep-dive.fullname" . }}
+  labels:
+    {{- include "templating-deep-dive.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "templating-deep-dive.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "templating-deep-dive.labels" . | nindent 8 }}
+    spec:
+      {{- with .Values.podSecurityContext }}
+      {{- if .enabled }}
+      securityContext:
+        runAsUser: {{ .runAsUser }}
+        fsGroup: {{ .fsGroup }}
+      {{- end }}
+      {{- end }}
+      containers:
+        - name: {{ .Chart.Name }}
+          image: "{{ .Values.image.name }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          {{- if .Values.services }}
+          ports:
+            - containerPort: {{ include "templating-deep-dive.validators.portRange" .Values.containerPorts.http }}
+          {{- end }}
