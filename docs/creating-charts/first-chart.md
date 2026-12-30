@@ -19,7 +19,7 @@ cd ~/charts
 
 The folder name is up to you; `nginx-chart` would work just as well. What makes a folder a chart is what's inside it.
 
-Create each file below with any editor on the VM, like `nano` or `vim`. Typing them is the best way to learn the layout, but if you'd rather copy them, use the clone of this repository from [Setting Values via Files](../helm-fundamentals/values-files.md#upgrade-with--f):
+Create each file below with any editor on the VM, like `nano` or `vim`. Typing them is the best way to learn the layout, but if you'd rather copy them, use the clone of this repository from [Setting Values via Files](../helm-fundamentals/values-files.md#start-clean):
 
 ```bash
 git -C ~/helm-tutorial pull                                     # get the latest examples
