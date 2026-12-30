@@ -12,6 +12,7 @@ To install `bitnami/wordpress` by name, Helm first needs to know where `bitnami`
 ---
 config:
   look: handDrawn
+  layout: dagre
   theme: default
   flowchart:
     wrappingWidth: 300
@@ -23,10 +24,13 @@ config:
     edgeLabelBackground: '#F1F5F9'
   themeCSS: |
     .edgeLabel, .edgeLabel p, .edgeLabel span { color: #1E293B !important; }
+    .edgeLabel p { padding: 0 5px !important; }
+    .cluster-label span, .cluster-label p { color: #1E293B !important; }
+    .cluster-label p { background-color: #F1F5F9 !important; padding: 0 5px !important; }
     .node path:first-of-type, .rough-node path:first-of-type, .cluster path:first-of-type { stroke-width: 6.5px !important; }
 ---
 flowchart LR
-    subgraph remote["🌐 chart repository · e.g. charts.example.com"]
+    subgraph remote["🌐 chart repository"]
         direction TB
         idx["📇 index.yaml<br/>every chart · every version<br/>download URL"]
         tgz["📦 chart packages<br/>app-chart-2.1.0.tgz · …<br/>at the URL the index lists"]
@@ -51,8 +55,8 @@ flowchart LR
     class cli eng
     class cfg,cache tgt
     linkStyle 1 stroke:#D97706,stroke-width:3px
-    style remote fill:#94A3B81A,stroke:#94A3B8,color:#6B7A90
-    style local fill:#94A3B81A,stroke:#94A3B8,color:#6B7A90
+    style remote fill:#94A3B81A,stroke:#94A3B8
+    style local fill:#94A3B81A,stroke:#94A3B8
 ```
 
 A classic Helm repository is just files on a web server: an `index.yaml` listing every chart, every version and its download URL, and the chart packages at those URLs. The packages usually sit next to the index, but the URL can point anywhere; Bitnami's point at its OCI registry, as [the end of this page](#oci-registries-no-repo-add-needed) shows. Helm keeps two things locally:
