@@ -148,37 +148,25 @@ Compare it with the `kubectl` table above: one PVC is missing from the manifest,
 
 ### Open the site
 
-The chart creates a `LoadBalancer` Service by default. Its `EXTERNAL-IP` stays `<pending>`: a bare kubeadm cluster has no load balancer, and on k3s the built-in ServiceLB can't take ports 80 and 443 because Traefik already holds them. The simplest way in, on either cluster, is a port-forward on the VM:
-
-If you're already logged in to the VM, log out first, then reconnect with the tunnel:
+The chart creates a `LoadBalancer` Service by default. Its `EXTERNAL-IP` stays `<pending>`: a bare kubeadm cluster has no load balancer, and on k3s the built-in ServiceLB can't take ports 80 and 443 because Traefik already holds them. You don't need it here: the Service also gets a **nodePort**, open on the VM's own IP. Look it up:
 
 ```bash
-# from your laptop: log in to the VM, forwarding your port 9090 to the VM's port 9090
-ssh -L 9090:localhost:9090 <YOUR_USER>@<YOUR_VM_IP>
-
-# then, in that same SSH session: forward the VM's port 9090 to a WordPress Pod
-# (80 is the Service's port; kubectl looks up its targetPort and connects to the Pod's 8080)
-kubectl port-forward svc/my-wordpress 9090:80
+kubectl get svc my-wordpress -o jsonpath='{.spec.ports[?(@.name=="http")].nodePort}'; echo
 ```
-
-`-L` reads as `<laptop port>:<host>:<port>`, and the host is resolved **on the VM**:
-
-| Part | Meaning |
-|------|---------|
-| `9090` (first) | the port your laptop listens on: what you open in the browser |
-| `localhost` | the VM itself, not your laptop |
-| `9090` (second) | the VM's port 9090, where `kubectl port-forward` listens |
-
-The traffic travels inside the SSH connection on port 22, so the cloud firewall (for example an Azure NSG) needs no extra rule. The two 9090s don't have to match: with `-L 7000:localhost:9090` you'd open `localhost:7000` instead.
-
-`kubectl` confirms where it really connects:
 
 ```text
-Forwarding from 127.0.0.1:9090 -> 8080
-Forwarding from [::1]:9090 -> 8080
+32439
 ```
 
-The port-forward keeps running until you press Ctrl+C. While it runs, your laptop's `localhost:9090` reaches WordPress through the SSH tunnel. (Any free local port works; 9090 just keeps it apart from the container's own 8080 below.)
+Yours will differ: Kubernetes picks a free port from 30000–32767. Open `http://<YOUR_VM_IP>:<NODE_PORT>` for the blog, and add `/wp-admin` for the admin page.
+
+> **Can't connect?** A cloud firewall (for example an Azure NSG) probably blocks the port. Go through SSH instead: run this on your laptop, keep the session open, and browse to <http://localhost:9090>.
+>
+> ```bash
+> ssh -L 9090:localhost:<NODE_PORT> <YOUR_USER>@<YOUR_VM_IP>
+> ```
+
+On the way to the container, a request passes three ports:
 
 ```mermaid
 ---
@@ -203,36 +191,32 @@ config:
 ---
 flowchart LR
     subgraph laptop["💻 your laptop"]
-        browser["🌐 browser<br/>localhost:9090"]
+        browser["🌐 browser<br/>VM IP:32439"]
     end
 
-    subgraph vm["🖥️ VM · single-node cluster"]
+    subgraph vm["🖥️ your VM"]
         direction LR
-        kpf["⎈ kubectl port-forward<br/>listens on localhost:9090"]
-        np["🚪 nodePort<br/>VM IP:32439"]
-        svc["🔀 Service my-wordpress<br/>ClusterIP · port 80"]
+        np["🚪 nodePort<br/>32439"]
+        svc["🔀 Service my-wordpress<br/>port 80"]
         pod["📦 WordPress Pod<br/>targetPort http = 8080"]
     end
 
-    browser ==>|"ssh -L 9090:localhost:9090"| kpf
-    kpf ==>|"9090 → 8080<br/>via the API server and kubelet"| pod
-    np -.->|"kube-proxy"| svc
-    svc -.->|"to a ready Pod"| pod
-    kpf -.-o|"looks up port 80<br/>→ targetPort 8080<br/>(lookup only, no traffic)"| svc
+    browser ==> np
+    np ==>|"kube-proxy"| svc
+    svc ==>|"to a ready Pod"| pod
 
     classDef ctrl fill:#DBEAFE,stroke:#2563EB,stroke-width:2px,color:#1E293B
     classDef eng fill:#FBBF24,stroke:#B45309,stroke-width:3px,color:#1E293B
     classDef tgt fill:#DCFCE7,stroke:#16A34A,stroke-width:2px,color:#1E293B
     class browser ctrl
-    class kpf eng
-    class np,svc,pod tgt
-    linkStyle 0,1 stroke:#D97706,stroke-width:3px
-    linkStyle 4 stroke:#D97706,stroke-width:1px,stroke-dasharray:3 3
+    class np eng
+    class svc,pod tgt
+    linkStyle 0,1,2 stroke:#D97706,stroke-width:3px
     style laptop fill:#94A3B81A,stroke:#94A3B8
     style vm fill:#94A3B81A,stroke:#94A3B8
 ```
 
-The bold orange path is what you just set up, and the thin orange line is the lookup behind it: `svc/my-wordpress` only tells `kubectl` which Pod to pick and which container port (`targetPort`) the Service's port 80 maps to; the traffic then goes straight to that one Pod, so if the Pod restarts, run the port-forward again. The gray dashed path is how the `LoadBalancer` Service itself is reached, and it involves three different ports:
+Each port listens in a different place:
 
 | Port | Value | Listens on | Used by |
 |------|-------|------------|---------|
@@ -240,9 +224,9 @@ The bold orange path is what you just set up, and the thin orange line is the lo
 | `port` | 80 | the Service's ClusterIP | other Pods: `my-wordpress:80` |
 | `targetPort` | `http` = 8080 | the container | where the Service delivers traffic |
 
-A `LoadBalancer` Service always gets a nodePort too: the external load balancer is meant to forward to it. So even with `EXTERNAL-IP` stuck at `<pending>`, the site already answers on port 32439 of the VM (check yours with `kubectl get svc my-wordpress`). [Setting Values via the CLI](values-cli.md) pins it to a fixed `NodePort` and reaches it from your laptop.
+A `LoadBalancer` Service gets a nodePort because the external load balancer is meant to forward to it. That's why the site answers even with `EXTERNAL-IP` stuck at `<pending>`. [Setting Values via the CLI](values-cli.md) switches the Service to type `NodePort` and pins the port to a fixed number.
 
-Open <http://localhost:9090> for the blog and <http://localhost:9090/wp-admin> for the admin page. The username is `user`; the chart generated a random password and stored it in a Secret:
+To log in to the admin page, the username is `user`; the chart generated a random password and stored it in a Secret:
 
 ```bash
 kubectl get secret my-wordpress -o jsonpath='{.data.wordpress-password}' | base64 -d; echo

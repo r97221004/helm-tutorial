@@ -118,7 +118,7 @@ Your numbers in `TARGETS` will differ, and older `kubectl` versions print them w
 - **`<unknown>`** means the cluster has no metrics-server. k3s ships one; a kubeadm cluster doesn't. The HPA still enforces `minReplicas`, so you still get 2 Pods; it just can't scale on load.
 - **memory above 50%** makes the HPA add Pods, up to 10. That's the default `targetMemory` at work, and it's tight for WordPress on the requests of the chart's default `micro` resource preset. If it keeps scaling up, add `targetMemory: 80` to the file and upgrade again.
 
-Finally, check that the upgrade kept everything else. The site still answers on NodePort 30080 (`ssh -L 9090:localhost:30080 <YOUR_USER>@<YOUR_VM_IP>`, then open <http://localhost:9090>), with *My Helm Blog* as its title: the values from `wordpress.yaml` came through because the command passed it again.
+Finally, check that the upgrade kept everything else. The site still answers on NodePort 30080 (`http://<YOUR_VM_IP>:30080`, or [through SSH](installing-wordpress.md#open-the-site) if a firewall blocks the port), with *My Helm Blog* as its title: the values from `wordpress.yaml` came through because the command passed it again.
 
 ### What about `--reuse-values`?
 
