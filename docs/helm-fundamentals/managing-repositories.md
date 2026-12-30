@@ -13,19 +13,22 @@ To install `bitnami/wordpress` by name, Helm first needs to know where `bitnami`
 config:
   look: handDrawn
   theme: default
+  flowchart:
+    wrappingWidth: 300
   themeVariables:
     fontFamily: '"Comic Sans MS", "Comic Sans", "Segoe Print", "Bradley Hand", cursive'
-    clusterBkg: '#FAFAFA'
+    clusterBkg: '#94A3B81A'
     clusterBorder: '#94A3B8'
     lineColor: '#94A3B8'
-    edgeLabelBackground: '#475569'
+    edgeLabelBackground: '#F1F5F9'
   themeCSS: |
-    .edgeLabel, .edgeLabel p, .edgeLabel span { color: #FFFFFF !important; }
+    .edgeLabel, .edgeLabel p, .edgeLabel span { color: #1E293B !important; }
+    .node path:first-of-type, .rough-node path:first-of-type, .cluster path:first-of-type { stroke-width: 6.5px !important; }
 ---
 flowchart LR
     subgraph remote["🌐 chart repository · e.g. charts.example.com"]
         direction TB
-        idx["📇 index.yaml<br/>every chart · every version · download URL"]
+        idx["📇 index.yaml<br/>every chart · every version<br/>download URL"]
         tgz["📦 chart packages<br/>app-chart-2.1.0.tgz · …<br/>at the URL the index lists"]
     end
 
@@ -41,15 +44,15 @@ flowchart LR
     cli -.->|"helm search repo<br/>reads the cache only"| cache
     tgz -->|"helm install / pull<br/>download the chart"| cli
 
-    classDef ctrl fill:#0F172A,stroke:#2563EB,stroke-width:2px,color:#FFFFFF
-    classDef eng fill:#D97706,stroke:#92400E,stroke-width:3px,color:#FFFFFF
-    classDef tgt fill:#0F172A,stroke:#16A34A,stroke-width:2px,color:#FFFFFF
+    classDef ctrl fill:#DBEAFE,stroke:#2563EB,stroke-width:2px,color:#1E293B
+    classDef eng fill:#FBBF24,stroke:#B45309,stroke-width:3px,color:#1E293B
+    classDef tgt fill:#DCFCE7,stroke:#16A34A,stroke-width:2px,color:#1E293B
     class idx,tgz ctrl
     class cli eng
     class cfg,cache tgt
     linkStyle 1 stroke:#D97706,stroke-width:3px
-    style remote fill:#1E293B,stroke:#334155,color:#F1F5F9,fillStyle:solid
-    style local fill:#000000,stroke:#94A3B8,color:#FFFFFF,fillStyle:solid
+    style remote fill:#94A3B81A,stroke:#94A3B8,color:#6B7A90
+    style local fill:#94A3B81A,stroke:#94A3B8,color:#6B7A90
 ```
 
 A classic Helm repository is just files on a web server: an `index.yaml` listing every chart, every version and its download URL, and the chart packages at those URLs. The packages usually sit next to the index, but the URL can point anywhere; Bitnami's point at its OCI registry, as [the end of this page](#oci-registries-no-repo-add-needed) shows. Helm keeps two things locally:
