@@ -58,7 +58,7 @@ To cross several majors, read every note in between, and upgrade one major at a 
 
 ### Run the upgrade
 
-> **Preview it first.** Run the command below as `helm diff upgrade` instead of `helm upgrade` (the [helm-diff](https://github.com/databus23/helm-diff) plugin from the previous page) to see every object that would change before anything does. For this upgrade, it would already show what the [section below](#what-actually-changed) finds after the fact: new labels on the Pod templates, so new Pods.
+> **Preview it first.** Add `--dry-run=server --hide-secret` to the command below, and Helm prints every object it would send, without changing anything. To see only the *differences*, use the optional [helm-diff](https://github.com/databus23/helm-diff) plugin: `helm diff upgrade` with the same arguments. Helm 4 checks plugin signatures, so follow the Helm 4 steps in its README to install it.
 
 The same command as on the previous page, with the new version:
 
@@ -98,7 +98,7 @@ The second row works too, but only as long as no one adds a `--set` to the comma
 kubectl get pods -w
 ```
 
-Unlike the previous upgrade, this one replaces the Pods. For each WordPress Pod, the Deployment starts a new one, waits for it to be ready, then stops an old one, so two Pods are always serving. The MariaDB Pod restarts too: a StatefulSet with one replica has no second Pod to fall back on, so the site loses its database while it restarts. Press `Ctrl+C` once it settles:
+Unlike the previous upgrade, this one replaces the Pods, and the site goes down briefly. The WordPress Pods aren't the reason: the Deployment starts a new one and waits for it to be ready before it stops an old one. The database is: MariaDB is a StatefulSet with a single Pod, so nothing takes over while it restarts, and WordPress can't answer without it. In production, plan for that, or run a database with replicas. Press `Ctrl+C` once the Pods settle:
 
 ```bash
 kubectl get pods
@@ -115,7 +115,7 @@ The part after `my-wordpress-` changed (`5d8c7f9b6d` before, `7b9f6c4d8e` now; y
 
 ### What actually changed
 
-The values are the same, so why did the Pod template change? Compare the rendered manifests of revisions 2 and 3:
+The values are the same, so why did the Pod template change? Compare the rendered manifests of revisions 2 and 3. The same few lines change in every object, so the second line of the command keeps only the lines that differ (`<` is revision 2, `>` is revision 3), tidies quotes and spaces, and lists each one once:
 
 ```bash
 diff <(helm get manifest my-wordpress --revision 2) <(helm get manifest my-wordpress) \
@@ -166,7 +166,7 @@ Revision 3 runs the new chart with the same values as revision 2: a version chan
 
 > **Upgrade often, in small steps.** A patch upgrade every few weeks is routine; a jump across three majors after a year is a project. A tool like Renovate can watch the chart repository and open a pull request that bumps `--version` in your deployment config, so the upgrade gets reviewed like any other change.
 
-Something broke after an upgrade? The [next page](rollbacks.md) goes back to revision 2.
+Something broke after an upgrade? The [next page](rollbacks.md) breaks one on purpose, and goes back to revision 3.
 
 ---
 
