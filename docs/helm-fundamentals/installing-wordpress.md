@@ -184,15 +184,22 @@ The port-forward keeps running until you press Ctrl+C. While it runs, your lapto
 ---
 config:
   look: handDrawn
+  layout: dagre
   theme: default
+  flowchart:
+    wrappingWidth: 300
   themeVariables:
     fontFamily: '"Comic Sans MS", "Comic Sans", "Segoe Print", "Bradley Hand", cursive'
-    clusterBkg: '#FAFAFA'
+    clusterBkg: '#94A3B81A'
     clusterBorder: '#94A3B8'
     lineColor: '#94A3B8'
-    edgeLabelBackground: '#475569'
+    edgeLabelBackground: '#F1F5F9'
   themeCSS: |
-    .edgeLabel, .edgeLabel p, .edgeLabel span { color: #FFFFFF !important; }
+    .edgeLabel, .edgeLabel p, .edgeLabel span { color: #1E293B !important; }
+    .edgeLabel p { padding: 0 5px !important; }
+    .cluster-label span, .cluster-label p { color: #1E293B !important; }
+    .cluster-label p { background-color: #F1F5F9 !important; padding: 0 5px !important; }
+    .node path:first-of-type, .rough-node path:first-of-type, .cluster path:first-of-type { stroke-width: 6.5px !important; }
 ---
 flowchart LR
     subgraph laptop["💻 your laptop"]
@@ -213,16 +220,16 @@ flowchart LR
     svc -.->|"to a ready Pod"| pod
     kpf -.-o|"looks up port 80<br/>→ targetPort 8080<br/>(lookup only, no traffic)"| svc
 
-    classDef ctrl fill:#0F172A,stroke:#2563EB,stroke-width:2px,color:#FFFFFF
-    classDef eng fill:#D97706,stroke:#92400E,stroke-width:3px,color:#FFFFFF
-    classDef tgt fill:#0F172A,stroke:#16A34A,stroke-width:2px,color:#FFFFFF
+    classDef ctrl fill:#DBEAFE,stroke:#2563EB,stroke-width:2px,color:#1E293B
+    classDef eng fill:#FBBF24,stroke:#B45309,stroke-width:3px,color:#1E293B
+    classDef tgt fill:#DCFCE7,stroke:#16A34A,stroke-width:2px,color:#1E293B
     class browser ctrl
     class kpf eng
     class np,svc,pod tgt
     linkStyle 0,1 stroke:#D97706,stroke-width:3px
     linkStyle 4 stroke:#D97706,stroke-width:1px,stroke-dasharray:3 3
-    style laptop fill:#000000,stroke:#94A3B8,color:#FFFFFF,fillStyle:solid
-    style vm fill:#1E293B,stroke:#334155,color:#F1F5F9,fillStyle:solid
+    style laptop fill:#94A3B81A,stroke:#94A3B8
+    style vm fill:#94A3B81A,stroke:#94A3B8
 ```
 
 The bold orange path is what you just set up, and the thin orange line is the lookup behind it: `svc/my-wordpress` only tells `kubectl` which Pod to pick and which container port (`targetPort`) the Service's port 80 maps to; the traffic then goes straight to that one Pod, so if the Pod restarts, run the port-forward again. The gray dashed path is how the `LoadBalancer` Service itself is reached, and it involves three different ports:
