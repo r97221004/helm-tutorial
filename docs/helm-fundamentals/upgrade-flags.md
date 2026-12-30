@@ -167,6 +167,8 @@ kubectl config set-context --current --namespace=default
 kubectl delete namespace wordpress
 ```
 
+Switch the context back to `default` before deleting: it doesn't change on its own, and a later `helm install` would fail because the `wordpress` namespace no longer exists.
+
 With the local-path storage from the [install page](installing-wordpress.md#before-you-start-storage), deleting a PVC deletes its volume too, so `kubectl get pv` should list nothing from WordPress. A storage class with a `Retain` reclaim policy keeps them as `Released`, and those you delete by hand. Deleting the namespace removes anything else left in it. The [cleanup page](cleaning-up.md#a-cleanup-checklist) has the full checklist.
 
 [Part 4](../creating-charts/why-own-charts.md) stops using other people's charts and writes one.
