@@ -148,17 +148,18 @@ Compare it with the `kubectl` table above: one PVC is missing from the manifest,
 
 ### Open the site
 
-The chart creates a `LoadBalancer` Service by default. Its `EXTERNAL-IP` stays `<pending>`: a bare kubeadm cluster has no load balancer, and on k3s the built-in ServiceLB can't take ports 80 and 443 because Traefik already holds them. You don't need it here: the Service also gets a **nodePort**, open on the VM's own IP. Look it up:
+The chart creates a `LoadBalancer` Service by default. Nothing on this cluster can give it an external IP, so `EXTERNAL-IP` stays `<pending>`. You don't need one: the Service also opens a **nodePort** on the VM's own IP. Look it up:
 
 ```bash
-kubectl get svc my-wordpress -o jsonpath='{.spec.ports[?(@.name=="http")].nodePort}'; echo
+kubectl get svc my-wordpress
 ```
 
 ```text
-32439
+NAME           TYPE           CLUSTER-IP      EXTERNAL-IP   PORT(S)                      AGE
+my-wordpress   LoadBalancer   10.102.215.22   <pending>     80:32439/TCP,443:31562/TCP   5m
 ```
 
-Yours will differ: Kubernetes picks a free port from 30000–32767. Open `http://<YOUR_VM_IP>:<NODE_PORT>` for the blog, and add `/wp-admin` for the admin page.
+In `80:32439`, 80 is the Service's port and 32439 is the nodePort. Yours will differ: Kubernetes picks a free port from 30000–32767. Open `http://<YOUR_VM_IP>:<NODE_PORT>` for the blog, and add `/wp-admin` for the admin page.
 
 > **Can't connect?** A cloud firewall (for example an Azure NSG) probably blocks the port. Go through SSH instead: run this on your laptop, keep the session open, and browse to <http://localhost:9090>.
 >

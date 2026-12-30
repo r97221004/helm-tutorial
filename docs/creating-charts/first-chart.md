@@ -220,7 +220,7 @@ service/kubernetes   ClusterIP   10.96.0.1       <none>        443/TCP   5d
 service/nginx-svc    ClusterIP   10.105.38.214   <none>        80/TCP    20s
 ```
 
-The CHART column comes from `name` and `version` in `Chart.yaml`, and APP VERSION from `appVersion`. Confirm NGINX answers through the Service:
+The CHART column comes from `name` and `version` in `Chart.yaml`, and APP VERSION from `appVersion`. This Service is a `ClusterIP`, reachable only from inside the cluster, so there's no nodePort to open as there was [for WordPress](../helm-fundamentals/installing-wordpress.md#open-the-site). `kubectl port-forward` opens a temporary tunnel instead: here, from port 8080 on the VM to the Service's port 80. Confirm NGINX answers:
 
 ```bash
 kubectl port-forward svc/nginx-svc 8080:80 &   # runs in the background
