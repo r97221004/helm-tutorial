@@ -166,7 +166,7 @@ Revision 3 runs the new chart with the same values as revision 2: a version chan
 
 > **Upgrade often, in small steps.** A patch upgrade every few weeks is routine; a jump across three majors after a year is a project. A tool like Renovate can watch the chart repository and open a pull request that bumps `--version` in your deployment config, so the upgrade gets reviewed like any other change.
 
-Something broke after an upgrade? The [next page](rollbacks.md) goes back to revision 2.
+Something broke after an upgrade? The [next page](rollbacks.md) breaks one on purpose and rolls it back.
 
 ---
 

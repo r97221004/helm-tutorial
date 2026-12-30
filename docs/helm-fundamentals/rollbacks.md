@@ -66,7 +66,15 @@ kubectl describe pod my-wordpress-6c8d5b7f9a-zq4xv     # use your Pod's name
   Warning  Failed   …  kubelet  Error: ImagePullBackOff
 ```
 
-Look at the other two WordPress Pods: same hash as after the previous page, 20 minutes old. They're still serving the site. That's the Deployment's rolling update protecting you, not Helm. A Deployment's defaults allow 25% extra Pods during a rollout (`maxSurge`, rounded up) and 25% unavailable (`maxUnavailable`, rounded down). With two replicas that's one extra Pod and zero unavailable, so no old Pod stops until a new one is ready, and the new one never will be. The rollout is stuck, not down. With four or more replicas, `maxUnavailable` rounds to at least one, and an old Pod is stopped right away: still serving, but with less capacity.
+Look at the other two WordPress Pods: same hash as after the previous page, 20 minutes old. They're still serving the site. That's the Deployment's rolling update protecting you, not Helm. By default, two settings limit how far a rollout may go before the new Pods are ready:
+
+| Setting | Default | 2 replicas | 4 replicas |
+|---------|---------|------------|------------|
+| `maxSurge`: extra Pods allowed | 25%, rounded up | 1 | 1 |
+| `maxUnavailable`: Pods that may be missing | 25%, rounded down | 0 | 1 |
+| Old Pods still serving when the new ones never start | | 2 of 2 | 3 of 4 |
+
+With two replicas, no old Pod stops until a new one is ready, and here the new one never will be. The rollout is stuck, not down. With four, one old Pod is stopped right away: the site still serves, but with less capacity.
 
 Now ask Helm:
 
@@ -86,7 +94,28 @@ Revision 4 is `deployed`, the status of a working release. By default `helm upgr
 
 ### Roll back
 
-Name the release and the revision to go back to, the last one that worked:
+Go back to the last revision that worked, here 3. First check what that would change, by comparing the current manifest with revision 3's:
+
+```bash
+diff <(helm get manifest my-wordpress) <(helm get manifest my-wordpress --revision 3)
+```
+
+```text
+408c408
+<           image: registry-1.docker.io/bitnami/wordpress:non-existent
+---
+>           image: registry-1.docker.io/bitnami/wordpress:latest
+470c470
+<           image: registry-1.docker.io/bitnami/wordpress:non-existent
+---
+>           image: registry-1.docker.io/bitnami/wordpress:latest
+```
+
+`<` lines are what runs now, `>` lines are what you'd get back; your line numbers may differ. The image shows up twice because the Deployment uses it for an init container as well as for WordPress itself.
+
+> **`--dry-run` isn't a preview here.** `helm rollback` has the flag, but it doesn't show the changes; it only prints the usual success message. Use the diff.
+
+That's the change you want, so roll back, naming the release and the revision:
 
 ```bash
 helm rollback my-wordpress 3
@@ -111,6 +140,8 @@ The broken Pod is gone, and the two good ones were never touched: revision 3's P
 
 That was checked by hand, though. Like `helm upgrade`, `helm rollback` by default only sends the YAML and reports success; it doesn't wait for the Pods. Add `--wait` to make it wait until they're ready; the [next page](upgrade-flags.md) covers waiting in detail.
 
+If the chart defines `pre-rollback` or `post-rollback` hooks, such as a Job that runs before or after the change, the rollback runs those too. `--no-hooks` skips them.
+
 ### A rollback is a new revision
 
 ```bash
@@ -126,7 +157,9 @@ REVISION  STATUS      CHART              APP VERSION  DESCRIPTION
 5         deployed    wordpress-34.2.16  7.2.0        Rollback to 3
 ```
 
-Helm doesn't delete revision 4 or move back to 3. It copies revision 3's chart, values and manifest into a new revision 5, and applies that. History only grows, so the record of the failed upgrade stays, and you could even roll "forward" to 4 again. Revision 5's values are revision 3's, without the bad tag:
+Helm doesn't delete revision 4 or move back to 3. It copies revision 3's chart, values and manifest into a new revision 5, and applies that. The record of the failed upgrade stays, and you could even roll "forward" to 4 again. It doesn't stay forever: Helm keeps the [last 10 revisions](upgrading-values.md#where-revisions-are-kept) by default, a rollback counts as one, and you can't roll back to a revision that has been deleted.
+
+Revision 5's values are revision 3's, without the bad tag:
 
 ```bash
 helm get values my-wordpress | grep -c 'non-existent'
@@ -160,7 +193,7 @@ sh.helm.release.v1.my-wordpress.v5   helm.sh/release.v1   1      1m
 | | Restored by `helm rollback`? |
 |-|------------------------------|
 | Objects in the chart's manifest (Deployment, Service, ConfigMap…) | yes, to the target revision's YAML |
-| Objects only the newer revision created | yes, deleted |
+| Objects only the newer revision created | yes, deleted, unless annotated `helm.sh/resource-policy: keep` |
 | The release's values | yes, the target revision's |
 | ReplicaSets and Pods made by a Deployment | not directly: the Deployment adjusts them to the restored template, and keeps the old ReplicaSets (see below) |
 | PVCs made by a StatefulSet | no, as the [uninstall page](uninstalling.md) found |

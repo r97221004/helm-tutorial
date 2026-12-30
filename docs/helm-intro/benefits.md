@@ -71,7 +71,7 @@ REVISION  STATUS      CHART            APP VERSION  DESCRIPTION
 3         deployed    app-chart-2.1.0  1.4.2        Rollback to 1
 ```
 
-Rolling back doesn't need the old YAML in your repo: Helm already has it. A rollback is itself a new revision (3 above), so the history never loses anything.
+Rolling back doesn't need the old YAML in your repo: Helm already has it. A rollback is itself a new revision (3 above), so the one you rolled back from stays in the history. Helm keeps the last 10 revisions by default.
 
 ### ✅ Collaboration
 
