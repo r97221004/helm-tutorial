@@ -145,16 +145,24 @@ REVISION  STATUS      CHART             APP VERSION  DESCRIPTION
 
 ```bash
 helm get values my-wordpress --revision 1
-diff <(helm get values my-wordpress --revision 1) <(helm get values my-wordpress)
+diff -u <(helm get values my-wordpress --revision 1) <(helm get values my-wordpress)
 ```
 
-```text
-1a2,5
-> autoscaling:
->   enabled: true
->   maxReplicas: 10
->   minReplicas: 2
+```diff
+--- /dev/fd/63  …
++++ /dev/fd/62  …
+@@ -1,4 +1,8 @@
+ USER-SUPPLIED VALUES:
++autoscaling:
++  enabled: true
++  maxReplicas: 10
++  minReplicas: 2
+ existingSecret: custom-wordpress-credentials
+ mariadb:
+   auth:
 ```
+
+`-u` prints the same format as `git diff`: `+` lines are new in the current revision, `-` lines are gone, and the rest is context. The upgrade added `autoscaling` and changed nothing else. (`<( … )` hands a command's output to `diff` as if it were a file, which is why the names are `/dev/fd/…`.)
 
 The same works for the rendered objects, with `helm get manifest --revision`. When an upgrade misbehaves, this is the first thing to look at: what's different from the revision that worked.
 
