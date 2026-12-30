@@ -13,7 +13,6 @@ A values file uses the same structure as the chart's `values.yaml`, but contains
 ```yaml
 wordpressUsername: admin
 wordpressPassword: change-me-123
-wordpressEmail: admin@example.com
 wordpressBlogName: My Helm Blog
 
 service:
@@ -21,45 +20,34 @@ service:
   nodePorts:
     http: 30080
 
-persistence:
-  size: 2Gi
-
 mariadb:
   auth:
     rootPassword: root-change-me
     password: db-change-me
-  primary:
-    persistence:
-      size: 2Gi
 ```
 
 Compare it with the `--set` install from the previous page: the same settings, but readable, commented, and saved.
 
 > Don't start from a copy of `helm show values`. Copying all 1,000+ lines makes it impossible to see what you actually changed, and freezes the chart's defaults into your file so you miss improvements in later versions. Copy in only the keys you change.
 
-### Install and upgrade with `-f`
+### Upgrade with `-f`
 
-Clone this repository on the VM to get the file:
+The file is in this repository, and so are the ones the next pages use. If you haven't cloned it on the VM yet, do it now, and run the commands from its folder:
 
 ```bash
+cd ~
 git clone https://github.com/r97221004/helm-tutorial.git
 cd helm-tutorial
 ```
 
-Remove the release from the previous page and install from the file. Its passwords match the ones from the previous page, so the existing database volume works with them:
-
-```bash
-helm uninstall my-wordpress
-helm install my-wordpress bitnami/wordpress --version 34.2.7 \
-  -f examples/helm-fundamentals/wordpress.yaml
-```
-
-`helm get values my-wordpress` now shows exactly the file's contents. Later changes are edits to the file, applied with the same command every time:
+Then upgrade the release from the previous page. If WordPress isn't installed, [install it there](values-cli.md#install-with-your-own-values) first:
 
 ```bash
 helm upgrade my-wordpress bitnami/wordpress --version 34.2.7 \
   -f examples/helm-fundamentals/wordpress.yaml
 ```
+
+`helm get values my-wordpress` now shows exactly what's in the file. The `replicaCount: 2` from the previous page is gone, because the file doesn't have it. Later changes are edits to the file, applied with this same command.
 
 Because the file always carries the full set of your values, the "everything else is gone" problem from the previous page can't happen. The file *is* the complete list.
 

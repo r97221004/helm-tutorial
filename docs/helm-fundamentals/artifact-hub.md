@@ -49,7 +49,7 @@ Open the `bitnami/wordpress` package page. Each part answers a question you shou
 | **Changelog** | What changed between versions, and what might break on upgrade? |
 | **Security report** | Do the chart's images have known vulnerabilities? |
 
-The **Default values** view is the one you'll use most. For WordPress it shows settings such as `wordpressUsername`, `service.type` and `persistence.size`, which you'll change in [Setting Values via the CLI](values-cli.md).
+The **Default values** view is the one you'll use most. For WordPress it shows settings such as `wordpressUsername`, `wordpressBlogName` and `service.type`, which you'll change in [Setting Values via the CLI](values-cli.md).
 
 ### Choosing between charts
 

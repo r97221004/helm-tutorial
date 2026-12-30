@@ -6,7 +6,6 @@
 
 wordpressUsername: admin
 wordpressPassword: change-me-123
-wordpressEmail: admin@example.com
 wordpressBlogName: My Helm Blog
 
 service:
@@ -14,13 +13,7 @@ service:
   nodePorts:
     http: 30080
 
-persistence:
-  size: 2Gi
-
 mariadb:
   auth:
     rootPassword: root-change-me
     password: db-change-me
-  primary:
-    persistence:
-      size: 2Gi
