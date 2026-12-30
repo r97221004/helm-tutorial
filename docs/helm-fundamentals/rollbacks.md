@@ -46,14 +46,14 @@ kubectl get pods
 ```
 
 ```text
-NAME                            READY   STATUS             RESTARTS   AGE
-my-wordpress-6c8d5b7f9a-zq4xv   0/1     ImagePullBackOff   0          1m
-my-wordpress-7b9f6c4d8e-k5n2w   1/1     Running            0          20m
-my-wordpress-7b9f6c4d8e-p8h4t   1/1     Running            0          19m
-my-wordpress-mariadb-0          1/1     Running            0          19m
+NAME                            READY   STATUS                  RESTARTS   AGE
+my-wordpress-6c8d5b7f9a-zq4xv   0/1     Init:ImagePullBackOff   0          1m
+my-wordpress-7b9f6c4d8e-k5n2w   1/1     Running                 0          20m
+my-wordpress-7b9f6c4d8e-p8h4t   1/1     Running                 0          19m
+my-wordpress-mariadb-0          1/1     Running                 0          19m
 ```
 
-The new Pod can't pull its image. `kubectl describe pod` on it says why, at the bottom under Events:
+The new Pod can't pull its image. The status switches between `Init:ErrImagePull` (a pull just failed) and `Init:ImagePullBackOff` (waiting before the next try). `Init:` means the Pod is stuck on its init container, which uses the same image and runs first. `kubectl describe pod` on it says why, at the bottom under Events:
 
 ```bash
 kubectl describe pod my-wordpress-6c8d5b7f9a-zq4xv     # use your Pod's name

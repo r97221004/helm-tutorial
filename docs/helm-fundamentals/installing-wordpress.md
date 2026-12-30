@@ -105,7 +105,7 @@ If they don't get there:
 | You see | Likely cause | Check |
 |---------|--------------|-------|
 | Pods and PVCs still `Pending` after a minute or two | no default StorageClass. (A few seconds of `Pending` right after install is normal: local-path creates the volume only once a Pod is scheduled.) | `kubectl get pvc`, `kubectl get storageclass`; see [storage](#before-you-start-storage) |
-| `ImagePullBackOff` / `ErrImagePull` | the VM can't reach Docker Hub, or hit its pull rate limit | `kubectl describe pod <name>`, Events at the bottom |
+| `ImagePullBackOff` / `ErrImagePull`, often with `Init:` in front | the VM can't reach Docker Hub, or hit its pull rate limit | `kubectl describe pod <name>`, Events at the bottom |
 | WordPress `Running` but `0/1` for a long time | still initializing, or can't reach the database | `kubectl logs deploy/my-wordpress -f` |
 | `CrashLoopBackOff` | usually a database password mismatch | `kubectl logs deploy/my-wordpress`; see [the zombie volume problem](cleaning-up.md#the-zombie-volume-problem) |
 
