@@ -141,10 +141,15 @@ REVISION  STATUS      CHART             APP VERSION  DESCRIPTION
 
 `deployed` is the revision running now; `superseded` means an older one, replaced by a later upgrade. (`helm history` also has an `UPDATED` column, left out here.)
 
-`helm get values` shows the current revision's values. Add `--revision` for any other, and compare the two to see exactly what an upgrade changed:
+`helm get values` shows the current revision's values. Add `--revision` for any other:
 
 ```bash
 helm get values my-wordpress --revision 1
+```
+
+To see exactly what an upgrade changed, you don't have to compare the two by eye. Let `diff` do it, with revision 1 on the left and the current one on the right:
+
+```bash
 diff -u <(helm get values my-wordpress --revision 1) <(helm get values my-wordpress)
 ```
 
