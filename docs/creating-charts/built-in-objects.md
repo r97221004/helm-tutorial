@@ -43,7 +43,7 @@ Both objects are filled in by Helm when it renders the chart:
 | `.Chart.Version` | `version` from `Chart.yaml` | `0.3.0` |
 | `.Chart.AppVersion` | `appVersion` from `Chart.yaml` | `1.27.0` |
 
-`.Chart` has every field of `Chart.yaml`, with the first letter capitalized: `appVersion` becomes `.Chart.AppVersion`, `description` becomes `.Chart.Description`. Get the capital wrong and nothing warns you: like a typo in `.Values`, `.Chart.appVersion` or `.Release.name` [renders as nothing](values-yaml.md#replicacount), so check the output of `helm template`.
+`.Chart` has every field of `Chart.yaml`, with the first letter capitalized: `appVersion` becomes `.Chart.AppVersion`, `description` becomes `.Chart.Description`. Get the capital wrong and nothing warns you: like a typo in `.Values`, `.Chart.appVersion` or `.Release.name` [renders as nothing](values-yaml.md#when-a-key-is-misspelled), so check the output of `helm template`.
 
 ### Unique names
 
