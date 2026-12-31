@@ -13,7 +13,7 @@ Older guides, and the course this tutorial follows, use names that Helm 4 rename
 | Helm 3 | Helm 4 | What it does |
 |--------|--------|--------------|
 | `--atomic` | `--rollback-on-failure` | wait for the release, and roll back if it fails |
-| `--force` | `--force-replace` | delete and recreate objects instead of updating them |
+| `--force` | `--force-replace` | overwrite each object whole (a `PUT`) instead of patching what changed |
 
 The old names still work in Helm 4, with a warning:
 
@@ -35,6 +35,8 @@ In Helm 4, `--wait` also takes a strategy:
 | `--wait` alone, same as `watcher` | every object to be ready, as Kubernetes reports it |
 | `legacy` | every object, using Helm 3's checks |
 
+Jobs are the exception. `--wait` waits for hook Jobs to finish, but an ordinary Job in the chart only has to start. Add `--wait-for-jobs` to wait until those complete too.
+
 > **LoadBalancer Services and `legacy`.** Helm 3's checks, kept as `--wait=legacy`, count a `LoadBalancer` Service as ready only once it has an external IP. On a cluster with no load balancer it never gets one, and the wait always times out; that's why older guides switch the Service to NodePort before using `--atomic`. Helm 4's default `watcher` only needs the Service's cluster IP, so it doesn't hang there.
 
 `--wait` alone only *reports* the failure. The broken Pod stays, the old revision keeps serving, and the release's latest revision is `failed` until you roll back or upgrade again.
@@ -42,8 +44,6 @@ In Helm 4, `--wait` also takes a strategy:
 ### `--rollback-on-failure`
 
 `--rollback-on-failure` adds the next step: when the upgrade fails, Helm rolls back on its own. It turns on `--wait` by itself, since there's nothing to judge without it.
-
-It rolls back to the newest revision whose status is `deployed` or `superseded`, which isn't quite "the newest one that worked". An upgrade run without `--wait` is marked `deployed` even when its Pods never start, like revision 4 on the [previous page](rollbacks.md#what-kubernetes-makes-of-it), and becomes `superseded` later. Had you used `--rollback-on-failure` on top of revision 4, Helm would have rolled back to revision 4: the broken one. Statuses only mean something if every upgrade waits, so use `--wait` or `--rollback-on-failure` on all of them, not just the risky ones.
 
 Repeat the broken upgrade from the previous page, with the flags this time. The release is at revision 5:
 
@@ -69,12 +69,13 @@ helm upgrade my-wordpress bitnami/wordpress --version 34.2.16 \
 With `--debug`, Helm logs which objects changed and which didn't, then progress messages while it waits for the Deployment. Two minutes later:
 
 ```text
-Error: UPGRADE FAILED: release my-wordpress failed, and has been rolled back due to rollback-on-failure being set: …
+Error: UPGRADE FAILED: release my-wordpress failed, and has been rolled back due to rollback-on-failure being set: resource Deployment/wordpress/my-wordpress not ready. status: InProgress, message: …
+context deadline exceeded
 ```
 
-The `…` is the reason the wait gave up, such as `context deadline exceeded` when the timeout ran out. The command exits with an error, so a pipeline stops here.
+It names the object that wasn't ready, as kind/namespace/name, and `context deadline exceeded` means the timeout ran out. The command exits with an error, so a pipeline stops here.
 
-> **The rollback waits too.** It uses the same wait and `--timeout` as the upgrade, so in the worst case the command runs for twice the timeout: once for the upgrade, once for the rollback.
+> **The rollback waits too.** It uses the same wait and `--timeout` as the upgrade, so expect up to twice the timeout here: once for the upgrade, once for the rollback. `--timeout` limits each operation, not the whole command, so a chart with hooks can take longer still. Set your CI job's own time limit above that, or it may kill Helm in the middle of a rollback.
 
 ### What Helm recorded
 
@@ -116,6 +117,12 @@ my-wordpress-mariadb-0          1/1     Running   0          34m
 
 The broken Pod is gone, and the two good ones kept serving throughout, for the same reason as on the previous page.
 
+### Which revision it rolls back to
+
+Helm chose revision 5 above because it was the newest one with the status `deployed` or `superseded`. That isn't quite "the newest one that worked". An upgrade run without `--wait` is marked `deployed` even when its Pods never start, like revision 4 on the [previous page](rollbacks.md#what-kubernetes-makes-of-it), and becomes `superseded` later.
+
+So had you skipped the manual rollback and run this upgrade on top of revision 4, Helm would have rolled back to revision 4: the broken one. Statuses only mean something if every upgrade waits, so use `--wait` or `--rollback-on-failure` on all of them, not just the risky ones.
+
 ### What `--cleanup-on-fail` cleans
 
 `--cleanup-on-fail` deletes the objects the failed upgrade **created**: ones that are in the new revision's manifest but weren't in the old one. Objects it only *changed* are left for the rollback to restore.
@@ -139,21 +146,29 @@ Where `--cleanup-on-fail` matters is an upgrade that adds objects, like turning 
 
 ### A command for pipelines
 
-Put together, an upgrade that's safe to run unattended:
+Put together, an upgrade that can run unattended:
 
 ```bash
 helm upgrade --install my-wordpress bitnami/wordpress --version 34.2.16 \
   -f examples/helm-fundamentals/wordpress.yaml \
   -f examples/helm-fundamentals/wordpress-autoscale.yaml \
+  --namespace wordpress --create-namespace \
   --rollback-on-failure --cleanup-on-fail --timeout 10m
 ```
 
+- `--namespace` says where the release lives. In this lab your kubectl context already points at `wordpress`; a CI runner's usually doesn't, and Helm would look in `default`. `--create-namespace` creates it on a first install.
 - `--install` creates the release if it doesn't exist yet. On a failed first install, `--rollback-on-failure` uninstalls it, since there's no earlier revision to go back to.
 - `--version` and every values file, as on the [values](upgrading-values.md#run-the-upgrade) and [versions](upgrading-versions.md#run-the-upgrade) pages.
 - A timeout that fits the app. WordPress starts in a minute or two; a database with a long migration may need far more. Too short, and a slow but healthy upgrade gets rolled back.
 - `--history-max` if the [default of 10 revisions](upgrading-values.md#where-revisions-are-kept) doesn't suit you.
 
+To see what it would apply first, for example in a pull request, run the same command with `--dry-run=server --hide-secret` added. Unlike `helm rollback`, `helm upgrade` prints the rendered manifest in a dry run; `--hide-secret` keeps the chart's Secrets out of the CI log.
+
+The passwords aren't in the command or in `wordpress.yaml`, which only names the Secret that holds them, `custom-wordpress-credentials`. Helm doesn't create that Secret, so before the first install in a new cluster, create the namespace and the Secret in it, as on the [values files page](values-files.md#create-the-secret).
+
 > **`--rollback-on-failure` hides failures from the cluster, not from you.** The release looks healthy afterwards, so a failed deploy only shows in the pipeline's exit code and in `helm history`. Make sure a failed pipeline gets noticed.
+
+`--force-replace`, the other renamed flag, is left out on purpose, because it rarely helps. It doesn't delete and recreate anything, so a change to an immutable field still fails. It also can't be combined with server-side apply, which Helm 4 uses for new installs: on those releases you'd have to add `--server-side=false`.
 
 ### Clean up
 
