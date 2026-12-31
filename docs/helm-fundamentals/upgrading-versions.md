@@ -27,7 +27,7 @@ That was the list when this page was written. Bitnami releases often, so yours w
 
 ### Read the version number
 
-Chart versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`. Helm requires the format. What each number means is a promise from the chart's authors, about the chart itself: its values, its templates, how it behaves on upgrade.
+Chart versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`. Helm rejects a version it can't read as one. What each number means is a promise from the chart's authors, about the chart itself: its values, its templates, how it behaves on upgrade.
 
 | Change    | Example          | Promise                                                      | Before upgrading             |
 | --------- | ---------------- | ------------------------------------------------------------ | ---------------------------- |

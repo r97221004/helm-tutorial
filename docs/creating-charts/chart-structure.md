@@ -6,6 +6,8 @@
 
 The [architecture page](../helm-intro/architecture.md#the-chart-files) showed the layout a new chart starts with. Before you write one yourself, this page goes through each file and folder: what it's for, whether you need it, and what Helm does with it. The examples come from a real, mature chart: `bitnami/wordpress` 34.2.7, the one from Part 3.
 
+On a first read, concentrate on `Chart.yaml`, `values.yaml` and `templates/`, the three the next pages use. Come back for the rest when you need it.
+
 ### Look inside a real chart
 
 Download the chart and unpack it on the VM, as on [Managing Helm Repositories](../helm-fundamentals/managing-repositories.md):
@@ -47,6 +49,7 @@ Here is every file and folder Helm gives a meaning to. The WordPress chart doesn
 | Path | Required? | What it is |
 |------|-----------|------------|
 | `Chart.yaml` | **yes** | metadata: name, versions, type, dependencies |
+| `Chart.lock` | no, generated | the exact dependency versions Helm resolved |
 | `values.yaml` | no, but almost always | the default values for the templates |
 | `values.schema.json` | no | a JSON Schema that checks the values before rendering |
 | `README.md` | no, but expected | documentation for the people installing the chart |
@@ -61,6 +64,8 @@ Here is every file and folder Helm gives a meaning to. The WordPress chart doesn
 
 A chart with only `Chart.yaml` is valid. It just installs nothing.
 
+You can add other files too, like a config file in `files/`. Helm packages them but does nothing with them on its own; a template can read one with `{{ .Files.Get "files/app.conf" }}`.
+
 ### Chart.yaml
 
 `Chart.yaml` is the chart's identity card. Here is WordPress's, trimmed and commented:
@@ -68,7 +73,7 @@ A chart with only `Chart.yaml` is valid. It just installs nothing.
 ```yaml
 apiVersion: v2              # chart format: v2 for Helm 3 and 4
 name: wordpress
-version: 34.2.7             # the chart's version: strict SemVer
+version: 34.2.7             # the chart's version: MAJOR.MINOR.PATCH
 appVersion: 7.1.4           # the WordPress version it deploys: any string
 description: "WordPress is the world's most popular blogging and content management platform. …"
 keywords:
@@ -93,12 +98,13 @@ dependencies:
 |-------|-----------|---------------|
 | `apiVersion` | yes | `v2` for any chart you write. `v1` is the Helm 2 format, which kept dependencies in a separate `requirements.yaml`; you'll only see it in old charts. |
 | `name` | yes | the chart's name. Keep it the same as the folder name; `helm package` names the `.tgz` after it. |
-| `version` | yes | the chart's version, in [SemVer](https://semver.org/) (`MAJOR.MINOR.PATCH`). Helm refuses to package a chart without a valid one. |
+| `version` | yes | the chart's version, in [SemVer](https://semver.org/) (`MAJOR.MINOR.PATCH`). Write all three numbers: Helm rejects something like `abc`, but lets a sloppy `1.2` through. |
 | `appVersion` | no | the version of the app inside, shown as APP VERSION in `helm list`. Any string, like `7.1.4`, `2024-06` or a Git SHA. Quote it, so YAML doesn't turn `1.10` into the number `1.1`. |
 | `description` | no | one line about the chart, shown by `helm search` |
 | `type` | no | `application` (the default) or `library`. See below. |
 | `keywords` | no | words that describe the chart; `helm search repo` matches them too |
 | `dependencies` | no | other charts to install with this one. See [charts/](#charts) below. |
+| `kubeVersion` | no | the Kubernetes versions the chart supports, like `">=1.30.0"`. On any other version, Helm stops with an error before installing. |
 
 The two versions move independently. Bump `version` on **every** change to the chart, even one that only changes `appVersion`. A new WordPress release means a new `appVersion` and a new chart `version`; a fix to a template means a new chart `version` only. [Versioned packages](../helm-intro/benefits.md#-versioned-packages) covered why that matters.
 
@@ -118,7 +124,7 @@ The README is for the people installing your chart: what it deploys, its prerequ
 
 ### .helmignore
 
-`.helmignore` lists files Helm should skip when it loads the chart from a folder or packages it into a `.tgz`, using the same glob patterns as `.gitignore`, with `!` to make an exception. Use it to keep editor files, CI config and notes out of the package. WordPress's ends with two entries of its own:
+`.helmignore` lists files Helm should skip when it loads the chart from a folder or packages it into a `.tgz`, one pattern per line, like `*.md` or `.git/`. Use it to keep editor files, CI config and notes out of the package. WordPress's ends with two entries of its own:
 
 ```text
 # Changelog
@@ -129,11 +135,15 @@ values.schema.json
 
 So the WordPress source has a schema, but the published chart doesn't: `.helmignore` dropped it from the package.
 
+> **It looks like `.gitignore`, but it isn't.** `**` isn't supported and stops Helm with an error. And don't use `!` to make an exception: Helm skips every file that *doesn't* match the `!` pattern, so adding `!keep.md` drops even `Chart.yaml`, and Helm fails with `Chart.yaml file is missing`. List what to skip instead.
+
 ### charts/
 
 `charts/` holds the chart's dependencies. Each one is a complete chart with its own `Chart.yaml`, `values.yaml` and `templates/`, and can have dependencies of its own: `wordpress/charts/mariadb/charts/common/` is in there too.
 
 You don't copy them in by hand: you list them under `dependencies:` in `Chart.yaml`, and `helm dependency update` downloads them into `charts/`.
+
+It also writes `Chart.lock`, which records the exact versions it picked. That matters when `Chart.yaml` gives a range, like `1.x.x`. Commit the lock file to Git: `helm dependency build` then downloads those same versions, on a colleague's machine or in CI, instead of whatever is newest that day.
 
 When you install the parent chart, its dependencies' templates render as part of the same release, and values under a dependency's name, like `mariadb:`, are passed to it, as you saw on the [previous page](why-own-charts.md#6-reusing-existing-charts).
 
@@ -185,7 +195,7 @@ Unlike the two cases above, the name means nothing to Helm. A test is an ordinar
 helm template my-wordpress ./wordpress | grep '^# Source:'
 ```
 
-Each line is one manifest, from `wordpress/templates/` or from a subchart under `wordpress/charts/`. Look for what's missing: there's no line for `_helpers.tpl`, and none for `NOTES.txt`. Some ordinary templates are missing too, like `ingress.yaml` and `hpa.yaml`; they render nothing until their values switch them on, the [conditionals](conditionals.md) at the end of this part.
+Each line is one manifest, from `wordpress/templates/` or from a subchart under `wordpress/charts/`. Look for what's missing: there's no line for `_helpers.tpl`, and none for `NOTES.txt`. Some ordinary templates are missing too, like `ingress.yaml` and `hpa.yaml`; they render nothing until their values switch them on, as [Conditionally Deploying Kubernetes Resources](conditionals.md) explains later in this part.
 
 When you're done exploring, remove the folder:
 
