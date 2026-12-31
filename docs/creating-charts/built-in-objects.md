@@ -43,7 +43,7 @@ Both objects are filled in by Helm when it renders the chart:
 | `.Chart.Version` | `version` from `Chart.yaml` | `0.3.0` |
 | `.Chart.AppVersion` | `appVersion` from `Chart.yaml` | `1.27.0` |
 
-`.Chart` has every field of `Chart.yaml`, with the first letter capitalized: `appVersion` becomes `.Chart.AppVersion`, `description` becomes `.Chart.Description`. Unlike a typo in `.Values`, which [renders as nothing](values-yaml.md#replicacount), a misspelled field here fails loudly: `.Chart.appVersion` stops rendering with a "can't evaluate field appVersion" error, because `.Chart` and `.Release` have a fixed set of fields.
+`.Chart` has every field of `Chart.yaml`, with the first letter capitalized: `appVersion` becomes `.Chart.AppVersion`, `description` becomes `.Chart.Description`. Get the capital wrong and nothing warns you: like a typo in `.Values`, `.Chart.appVersion` or `.Release.name` [renders as nothing](values-yaml.md#replicacount), so check the output of `helm template`.
 
 ### Unique names
 
