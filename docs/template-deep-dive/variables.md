@@ -135,7 +135,7 @@ The pipe passes `.Values.customName` as `default`'s last argument, so `default $
 
 ### Variables in ordinary templates
 
-Variables aren't limited to named templates. Any template file can use them. Here's the `replicas` choice from the [previous page](if-else.md#if-and-else-on-one-line) again, five replicas in production and two elsewhere, rewritten with a variable. It assumes an `environment` value like the one from that page's experiment:
+Variables aren't limited to named templates. Any template file can use them. Here's the `replicas` choice from the [previous page](if-else.md#if-and-else-on-one-line) again, five replicas in production and two elsewhere, rewritten with a variable. As there, pass `environment` with `--set`:
 
 ```yaml
 {{- $replicas := 2 }}
@@ -149,7 +149,7 @@ spec:
   replicas: {{ $replicas }}
 ```
 
-The decision sits at the top of the file, one step per line. The `replicas:` field just prints the result, with no spaces to trim inside the line. Each line that prints nothing starts with `{{-`, which removes the line break before it. Only the line break after `{{- end }}` remains, so the output starts with one empty line, which YAML ignores. This is the same `:=`, `if`, `=` pattern as the `fullname` template, just outside a `define`. Adding a third environment is one more `else if` in the block, not a longer one-liner.
+The decision sits at the top of the file, one step per line. The `replicas:` field just prints the result. Each line that prints nothing starts with `{{-`, which removes the line break before it. Only the line break after `{{- end }}` remains, so the output starts with one empty line, which YAML ignores. This is the same `:=`, `if`, `=` pattern as the `fullname` template, just outside a `define`. Adding a third environment is one more `else if` in the block, not a longer one-liner.
 
 ### Why use a variable at all?
 
