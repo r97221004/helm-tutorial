@@ -34,13 +34,13 @@ Like the move from `service` to `services`, this changes the values' structure. 
 
 The Deployment's test, `{{- if .Values.services }}`, needs no edit. An empty map counts as false, just like an empty list or a missing key, so the test works for maps too.
 
-Only the `len` version from the previous page needs a change, if you use it. Its fallback must now be an empty map, and `dict` with no arguments gives one:
+The `len` version from the previous page would keep working too: `len` measures maps as well as lists, and an empty list and an empty map both have length 0. If you use it, though, make the fallback match the new type, so readers aren't misled. `dict` with no arguments gives an empty map:
 
 ```yaml
 {{- if gt (.Values.services | default dict | len) 1 }}
 ```
 
-`len` measures maps as well as lists: the number of keys.
+For a map, `len` returns the number of keys.
 
 ### Looping over a map
 
@@ -111,9 +111,11 @@ helm template my-release . --set services.external.nodePort=30008 \
 
 `internal` and the rest of `external` come from `values.yaml` as before. A values file works the same way: one that sets `services.extra` adds a third Service and keeps the default two. To remove a default entry, set it to `null`, as in `--set services.internal=null`, and Helm deletes the key.
 
+With the list, any user values file that sets `services` replaces the whole default list. To change one field, the user has to copy every item. `--set 'services[1].nodePort=30008'` doesn't help either. It builds a new list that replaces the default one, with nothing at index 0 and only a `nodePort` at index 1. The template can't read `type` from the empty item, so rendering fails with a nil pointer error. [Setting Values via the CLI](../helm-fundamentals/values-cli.md#--set-syntax) has the `--set` syntax for list items.
+
 Merging has a catch, though: an empty map removes nothing. A user values file with `services: {}` is merged with the defaults, which adds no keys and deletes none, so both default Services are still there. To switch all of them off, delete the whole key with `services: null`, or `--set services=null`. With the key gone, the Deployment's `if` is false and the `range` runs zero times.
 
-With the list, any user values file that sets `services` replaces the whole default list. To change one field, the user has to copy every item. `--set 'services[1].nodePort=30008'` doesn't help either. It builds a new list that replaces the default one, so the other item and the other fields are lost. [Setting Values via the CLI](../helm-fundamentals/values-cli.md#--set-syntax) has the `--set` syntax for list items.
+Merging also means a misspelled key isn't an error. `--set services.externl.nodePort=30008` leaves `external` as it was and adds a third Service, `…-svc-externl`, with an empty `type` and `port`. If an override seems to do nothing, check the rendered names first.
 
 ### The whole file
 
@@ -148,7 +150,7 @@ The `range` pages side by side:
 | Order | the list's order | keys sorted |
 | Good for names | no: the index shifts | yes: the key is stable |
 | Overriding one entry | replaces the whole list | merges key by key |
-| Empty test | `if .Values.x`, or `len` with `default list` | `if .Values.x`, or `len` with `default dict` |
+| Empty test | `if .Values.x` | `if .Values.x` |
 
 Lists still have their place, wherever order is the point and nothing is named after the position, like a container's `args`. For a set of named things, use a map.
 
