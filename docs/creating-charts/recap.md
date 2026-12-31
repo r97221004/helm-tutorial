@@ -12,15 +12,22 @@ Part 4 took the NGINX chart from an empty folder to a package anyone can install
 ---
 config:
   look: handDrawn
+  layout: dagre
   theme: default
+  flowchart:
+    wrappingWidth: 300
   themeVariables:
     fontFamily: '"Comic Sans MS", "Comic Sans", "Segoe Print", "Bradley Hand", cursive'
-    clusterBkg: '#FAFAFA'
+    clusterBkg: '#94A3B81A'
     clusterBorder: '#94A3B8'
     lineColor: '#94A3B8'
-    edgeLabelBackground: '#475569'
+    edgeLabelBackground: '#F1F5F9'
   themeCSS: |
-    .edgeLabel, .edgeLabel p, .edgeLabel span { color: #FFFFFF !important; }
+    .edgeLabel, .edgeLabel p, .edgeLabel span { color: #1E293B !important; }
+    .edgeLabel p { padding: 0 5px !important; }
+    .cluster-label span, .cluster-label p { color: #1E293B !important; }
+    .cluster-label p { background-color: #F1F5F9 !important; padding: 0 5px !important; }
+    .node path:first-of-type, .rough-node path:first-of-type, .cluster path:first-of-type { stroke-width: 6.5px !important; }
 ---
 flowchart LR
     start(["🧑‍💻 start<br/>helm create · or by hand"])
@@ -47,13 +54,13 @@ flowchart LR
     pub --> inst
     inst -.->|"new requirements"| tpl
 
-    classDef ctrl fill:#0F172A,stroke:#2563EB,stroke-width:2px,color:#FFFFFF
-    classDef eng fill:#D97706,stroke:#92400E,stroke-width:3px,color:#FFFFFF
-    classDef tgt fill:#0F172A,stroke:#16A34A,stroke-width:2px,color:#FFFFFF
+    classDef ctrl fill:#DBEAFE,stroke:#2563EB,stroke-width:2px,color:#1E293B
+    classDef eng fill:#FBBF24,stroke:#B45309,stroke-width:3px,color:#1E293B
+    classDef tgt fill:#DCFCE7,stroke:#16A34A,stroke-width:2px,color:#1E293B
     class start,meta ctrl
     class tpl,check,test eng
     class pkg,pub,inst tgt
-    style dev fill:#1E293B,stroke:#334155,color:#F1F5F9,fillStyle:solid
+    style dev fill:#94A3B81A,stroke:#94A3B8
 ```
 
 The left and right ends happen rarely. You start a chart once, and once it's published, installing it is the users' part. The loop in the middle, the orange boxes, is where the work is: every new feature or fix goes through templates, rendering, linting and testing, until the result is right, and leaves the loop as a new chart version.

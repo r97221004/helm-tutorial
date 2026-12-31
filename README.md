@@ -39,12 +39,12 @@ _TODO_ — 建議先完成 [Kubernetes in Practice](https://github.com/r97221004
 
 - [**Exploring Artifact Hub**](docs/helm-fundamentals/artifact-hub.md) — find charts, read a chart's page, and choose between charts for the same software.
 - [**Managing Helm Repositories**](docs/helm-fundamentals/managing-repositories.md) — `helm repo add`, `update`, `search` and `pull`, the local index cache, and OCI registries.
-- [**Installing the WordPress Chart**](docs/helm-fundamentals/installing-wordpress.md) — a default StorageClass, one `helm install`, and what it created. *Lab:* open the site through a port-forward.
+- [**Installing the WordPress Chart**](docs/helm-fundamentals/installing-wordpress.md) — a default StorageClass, one `helm install`, and what it created. *Lab:* open the site through its nodePort.
 - [**Exploring the Chart's Configuration**](docs/helm-fundamentals/exploring-configuration.md) — `helm show` for a chart's defaults, `helm get` for what a release used.
 - [**Uninstalling a Release**](docs/helm-fundamentals/uninstalling.md) — `helm uninstall`, `--keep-history`, and what uninstall leaves behind.
 - [**Cleaning Up Kubernetes Resources**](docs/helm-fundamentals/cleaning-up.md) — the zombie volume problem, and a cleanup checklist. *Lab:* reinstall onto a leftover PVC and watch it fail.
 - [**Setting Values via the CLI**](docs/helm-fundamentals/values-cli.md) — `--set` syntax, the type trap, and which values survive an upgrade.
-- [**Setting Values via Files**](docs/helm-fundamentals/values-files.md) — values files with `-f`, layering, precedence, and keeping them in Git.
+- [**Setting Values via Files**](docs/helm-fundamentals/values-files.md) — install from a values file with `-f`, keep passwords in a Secret, layering, and precedence. *Lab:* install WordPress with your own login and three replicas.
 - [**Upgrading Releases: Setting New Values**](docs/helm-fundamentals/upgrading-values.md) — `helm upgrade` instead of reinstalling: switch WordPress to an autoscaler with a values file, pin `--version`, the `--reuse-values` trade-off, and comparing revisions with `helm history` and `--revision`.
 - [**Upgrading Releases: Setting New Chart Versions**](docs/helm-fundamentals/upgrading-versions.md) — find newer versions with `helm search repo --versions`, read `MAJOR.MINOR.PATCH` before upgrading, which chart's defaults each values flag keeps, and why a patch upgrade restarted every Pod without changing the image.
 - [**Rollbacks in Helm**](docs/helm-fundamentals/rollbacks.md) — break an upgrade with an image that doesn't exist, see why Helm still says `deployed`, `helm rollback` to a revision number, and what a rollback doesn't undo: ReplicaSets, volumes, data and your values file.

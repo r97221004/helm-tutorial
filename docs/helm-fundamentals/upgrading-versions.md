@@ -4,7 +4,7 @@
 
 ---
 
-The [previous page](upgrading-values.md) changed a release's values and kept the chart at 34.2.7. Charts get new versions too, with bug fixes, new settings and newer images, and staying current is how you get them. The command barely changes. Deciding *which* version to move to is the real work.
+The [previous page](upgrading-values.md) changed a release's values and kept the chart at 34.2.7. Charts get new versions too, with bug fixes, new settings and newer images, and staying current is how you get them. The command barely changes. Deciding _which_ version to move to is the real work.
 
 ### Find the newer versions
 
@@ -29,10 +29,10 @@ That was the list when this page was written. Bitnami releases often, so yours w
 
 Chart versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`. Helm requires the format. What each number means is a promise from the chart's authors, about the chart itself: its values, its templates, how it behaves on upgrade.
 
-| Change | Example | Promise | Before upgrading |
-|--------|---------|---------|------------------|
-| **PATCH** | 34.2.7 → 34.2.16 | fixes only; nothing breaks, nothing new | upgrade |
-| **MINOR** | 34.2.16 → 34.3.0 | new features, nothing breaks | skim what's new |
+| Change    | Example          | Promise                                                      | Before upgrading             |
+| --------- | ---------------- | ------------------------------------------------------------ | ---------------------------- |
+| **PATCH** | 34.2.7 → 34.2.16 | fixes only; nothing breaks, nothing new                      | upgrade                      |
+| **MINOR** | 34.2.16 → 34.3.0 | new features, nothing breaks                                 | skim what's new              |
 | **MAJOR** | 34.2.16 → 35.0.0 | something may break: a renamed value, a new database version | read the upgrade notes first |
 
 Two numbers in that list are easy to mix up:
@@ -40,7 +40,7 @@ Two numbers in that list are easy to mix up:
 - **CHART VERSION** is the version of the chart: the templates, the defaults, the dependencies. It's what `--version` selects and what the table above is about.
 - **APP VERSION** is the version of the software the chart is meant to deploy, here WordPress. A chart patch can bring a new app version (34.2.16 moves from 7.1.4 to 7.2.0), and a new chart can keep the same one. The SemVer promise covers only the chart: "nothing new" in a patch means no new values or behavior to learn, not that the app inside stayed the same. What changed in the app is in the app's own release notes.
 
-Bitnami lists the breaking changes for each major version in the chart's README, under *Upgrading*:
+Bitnami lists the breaking changes for each major version in the chart's README, under _Upgrading_:
 
 ```bash
 helm show readme bitnami/wordpress --version 34.2.16 | grep -A2 '^### To 34'
@@ -58,7 +58,7 @@ To cross several majors, read every note in between, and upgrade one major at a 
 
 ### Run the upgrade
 
-> **Preview it first.** Run the command below as `helm diff upgrade` instead of `helm upgrade` (the [helm-diff](https://github.com/databus23/helm-diff) plugin from the previous page) to see every object that would change before anything does. For this upgrade, it would already show what the [section below](#what-actually-changed) finds after the fact: new labels on the Pod templates, so new Pods.
+> **Preview it first.** Add `--dry-run=server --hide-secret` to the command below, and Helm prints every object it would send, without changing anything. To see only the _differences_, use the optional [helm-diff](https://github.com/databus23/helm-diff) plugin: `helm diff upgrade` with the same arguments. Helm 4 checks plugin signatures, so follow the Helm 4 steps in its README to install it.
 
 The same command as on the previous page, with the new version:
 
@@ -81,11 +81,11 @@ DESCRIPTION: Upgrade complete
 
 Passing the values files again matters more on a version upgrade than anywhere else, because each way of passing values decides which chart's defaults you get:
 
-| How you upgrade | Your values | Defaults from |
-|-----------------|-------------|---------------|
-| `-f` with all your files (above) | exactly the files | the **new** chart |
-| no `-f` or `--set` at all | the previous revision's | the **new** chart |
-| `--reuse-values -f new.yaml` | the previous revision's + the new file | the **old** chart |
+| How you upgrade                         | Your values                            | Defaults from     |
+| --------------------------------------- | -------------------------------------- | ----------------- |
+| `-f` with all your files (above)        | exactly the files                      | the **new** chart |
+| no `-f` or `--set` at all               | the previous revision's                | the **new** chart |
+| `--reuse-values -f new.yaml`            | the previous revision's + the new file | the **old** chart |
 | `--reset-then-reuse-values -f new.yaml` | the previous revision's + the new file | the **new** chart |
 
 The third row is the trap from the [previous page](upgrading-values.md#what-about---reuse-values): with `--reuse-values`, Helm swaps in the old chart's `values.yaml` for the new one, so any default the new version added or changed never reaches your release. Between 34.2.7 and 34.2.16 `values.yaml` happens not to change, so you'd get away with it this time. Across a minor or major upgrade you usually won't.
@@ -98,7 +98,7 @@ The second row works too, but only as long as no one adds a `--set` to the comma
 kubectl get pods -w
 ```
 
-Unlike the previous upgrade, this one replaces the Pods. For each WordPress Pod, the Deployment starts a new one, waits for it to be ready, then stops an old one, so two Pods are always serving. The MariaDB Pod restarts too: a StatefulSet with one replica has no second Pod to fall back on, so the site loses its database while it restarts. Press `Ctrl+C` once it settles:
+Unlike the previous upgrade, this one replaces the Pods, and the site goes down briefly. The WordPress Pods aren't the reason: the Deployment starts a new one and waits for it to be ready before it stops an old one. The database is: MariaDB is a StatefulSet with a single Pod, so nothing takes over while it restarts, and WordPress can't answer without it. In production, plan for that, or run a database with replicas. Press `Ctrl+C` once the Pods settle:
 
 ```bash
 kubectl get pods
@@ -115,7 +115,7 @@ The part after `my-wordpress-` changed (`5d8c7f9b6d` before, `7b9f6c4d8e` now; y
 
 ### What actually changed
 
-The values are the same, so why did the Pod template change? Compare the rendered manifests of revisions 2 and 3:
+The values are the same, so why did the Pod template change? Compare the rendered manifests of revisions 2 and 3. The same few lines change in every object, so the second line of the command keeps only the lines that differ (`<` is revision 2, `>` is revision 3), tidies quotes and spaces, and lists each one once:
 
 ```bash
 diff <(helm get manifest my-wordpress --revision 2) <(helm get manifest my-wordpress) \
@@ -137,7 +137,7 @@ diff <(helm get manifest my-wordpress --revision 2) <(helm get manifest my-wordp
 
 That's the whole upgrade: labels carrying the chart and app versions, for WordPress and its MariaDB dependency, and a checksum of MariaDB's ConfigMap, whose labels changed too. The labels are also on the Pod templates, and any change to a Pod template rolls out new Pods.
 
-Notice what's *not* in the diff: the image. It didn't change, so revision 3 runs the same image as revision 2:
+Notice what's _not_ in the diff: the image. It didn't change, so revision 3 runs the same image as revision 2:
 
 ```bash
 kubectl get deploy my-wordpress -o jsonpath='{.spec.template.spec.containers[0].image}{"\n"}'

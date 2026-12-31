@@ -77,23 +77,9 @@ kubectl get pv      # the volume is gone too
 
 > With a `Retain` reclaim policy, common for production storage, the PV and its data survive the PVC. The PV shows `Released` and has to be deleted, and its disk cleaned, by hand. Check `kubectl get storageclass` before assuming data is gone, or that it's safe.
 
-### When you're done: delete the namespace
+### Keep the namespace for now
 
-Deleting the namespace removes everything still inside it, PVCs included. **Skip this for now if you're continuing**: the values pages install WordPress again in `wordpress`. When you've finished the lab:
-
-```bash
-kubectl config set-context --current --namespace=default
-kubectl delete namespace wordpress
-```
-
-Switch your context back first, or the next `kubectl` and `helm` commands will run against a namespace that no longer exists.
-
-If you deleted it already, recreate it before the next page:
-
-```bash
-kubectl create namespace wordpress
-kubectl config set-context --current --namespace=wordpress
-```
+Deleting a namespace removes everything inside it, PVCs included, so it's the quickest way to clean up a whole lab. Don't do it yet: the next pages install WordPress in `wordpress` again. The [last page of this part](upgrade-flags.md#clean-up) deletes it.
 
 ### A cleanup checklist
 

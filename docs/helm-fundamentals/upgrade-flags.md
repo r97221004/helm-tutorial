@@ -164,7 +164,7 @@ helm upgrade --install my-wordpress bitnami/wordpress --version 34.2.16 \
 
 To see what it would apply first, for example in a pull request, run the same command with `--dry-run=server --hide-secret` added. Unlike `helm rollback`, `helm upgrade` prints the rendered manifest in a dry run; `--hide-secret` keeps the chart's Secrets out of the CI log.
 
-The passwords are the part not to copy: `wordpress.yaml` holds them in plain text, which is fine for a lab only. In a real pipeline, keep them in a Kubernetes Secret and point the chart at it with `existingSecret`, as the comment at the top of the file says.
+The passwords aren't in the command or in `wordpress.yaml`, which only names the Secret that holds them, `custom-wordpress-credentials`. Helm doesn't create that Secret, so before the first install in a new cluster, create the namespace and the Secret in it, as on the [values files page](values-files.md#create-the-secret).
 
 > **`--rollback-on-failure` hides failures from the cluster, not from you.** The release looks healthy afterwards, so a failed deploy only shows in the pipeline's exit code and in `helm history`. Make sure a failed pipeline gets noticed.
 
@@ -181,6 +181,8 @@ kubectl get pv                    # any Released volumes left? delete them with 
 kubectl config set-context --current --namespace=default
 kubectl delete namespace wordpress
 ```
+
+Switch the context back to `default` before deleting: it doesn't change on its own, and a later `helm install` would fail because the `wordpress` namespace no longer exists.
 
 With the local-path storage from the [install page](installing-wordpress.md#before-you-start-storage), deleting a PVC deletes its volume too, so `kubectl get pv` should list nothing from WordPress. A storage class with a `Retain` reclaim policy keeps them as `Released`, and those you delete by hand. Deleting the namespace removes anything else left in it. The [cleanup page](cleaning-up.md#a-cleanup-checklist) has the full checklist.
 

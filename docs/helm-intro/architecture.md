@@ -14,15 +14,22 @@ A typical team uses Helm in three places: developers build and test charts, repo
 ---
 config:
   look: handDrawn
+  layout: dagre
   theme: default
+  flowchart:
+    wrappingWidth: 300
   themeVariables:
     fontFamily: '"Comic Sans MS", "Comic Sans", "Segoe Print", "Bradley Hand", cursive'
-    clusterBkg: '#FAFAFA'
+    clusterBkg: '#94A3B81A'
     clusterBorder: '#94A3B8'
     lineColor: '#94A3B8'
-    edgeLabelBackground: '#475569'
+    edgeLabelBackground: '#F1F5F9'
   themeCSS: |
-    .edgeLabel, .edgeLabel p, .edgeLabel span { color: #FFFFFF !important; }
+    .edgeLabel, .edgeLabel p, .edgeLabel span { color: #1E293B !important; }
+    .edgeLabel p { padding: 0 5px !important; }
+    .cluster-label span, .cluster-label p { color: #1E293B !important; }
+    .cluster-label p { background-color: #F1F5F9 !important; padding: 0 5px !important; }
+    .node path:first-of-type, .rough-node path:first-of-type, .cluster path:first-of-type { stroke-width: 6.5px !important; }
 ---
 flowchart LR
     subgraph devbox["👩‍💻 developer machine"]
@@ -38,8 +45,8 @@ flowchart LR
         repoB["repo B<br/>chart-c.tgz · chart-d.tgz"]
     end
 
-    subgraph ci["⚙️ CI/CD · GitHub Actions, GitLab CI, Jenkins"]
-        cli2["⎈ helm CLI"]
+    subgraph ci["⚙️ CI/CD"]
+        cli2["⎈ helm CLI<br/>GitHub Actions · GitLab CI<br/>Jenkins"]
     end
 
     subgraph devc["☸️ dev cluster"]
@@ -65,18 +72,18 @@ flowchart LR
     repos -->|pull| cli2
     cli2 ==>|"install · upgrade · rollback"| api2
 
-    classDef ctrl fill:#0F172A,stroke:#2563EB,stroke-width:2px,color:#FFFFFF
-    classDef eng fill:#D97706,stroke:#92400E,stroke-width:3px,color:#FFFFFF
-    classDef tgt fill:#0F172A,stroke:#16A34A,stroke-width:2px,color:#FFFFFF
+    classDef ctrl fill:#DBEAFE,stroke:#2563EB,stroke-width:2px,color:#1E293B
+    classDef eng fill:#FBBF24,stroke:#B45309,stroke-width:3px,color:#1E293B
+    classDef tgt fill:#DCFCE7,stroke:#16A34A,stroke-width:2px,color:#1E293B
     class files,repoA,repoB ctrl
     class cli1,cli2 eng
     class api1,api2,relA1,relB1,relA2,relB2 tgt
     linkStyle 6,8 stroke:#D97706,stroke-width:3px
-    style devbox fill:#000000,stroke:#94A3B8,color:#FFFFFF,fillStyle:solid
-    style repos fill:#000000,stroke:#94A3B8,color:#FFFFFF,fillStyle:solid
-    style ci fill:#000000,stroke:#94A3B8,color:#FFFFFF,fillStyle:solid
-    style devc fill:#1E293B,stroke:#334155,color:#F1F5F9,fillStyle:solid
-    style prodc fill:#1E293B,stroke:#334155,color:#F1F5F9,fillStyle:solid
+    style devbox fill:#94A3B81A,stroke:#94A3B8
+    style repos fill:#94A3B81A,stroke:#94A3B8
+    style ci fill:#94A3B81A,stroke:#94A3B8
+    style devc fill:#94A3B81A,stroke:#94A3B8
+    style prodc fill:#94A3B81A,stroke:#94A3B8
 ```
 
 1. **Developers** write the chart files and use the `helm` CLI to render, install and test them in a **dev cluster**.
@@ -142,15 +149,22 @@ Zoom in on one `helm` CLI and one cluster:
 ---
 config:
   look: handDrawn
+  layout: elk
   theme: default
+  flowchart:
+    wrappingWidth: 300
   themeVariables:
     fontFamily: '"Comic Sans MS", "Comic Sans", "Segoe Print", "Bradley Hand", cursive'
-    clusterBkg: '#FAFAFA'
+    clusterBkg: '#94A3B81A'
     clusterBorder: '#94A3B8'
     lineColor: '#94A3B8'
-    edgeLabelBackground: '#475569'
+    edgeLabelBackground: '#F1F5F9'
   themeCSS: |
-    .edgeLabel, .edgeLabel p, .edgeLabel span { color: #FFFFFF !important; }
+    .edgeLabel, .edgeLabel p, .edgeLabel span { color: #1E293B !important; }
+    .edgeLabel p { padding: 0 5px !important; }
+    .cluster-label span, .cluster-label p { color: #1E293B !important; }
+    .cluster-label p { background-color: #F1F5F9 !important; padding: 0 5px !important; }
+    .node path:first-of-type, .rough-node path:first-of-type, .cluster path:first-of-type { stroke-width: 6.5px !important; }
 ---
 flowchart LR
     you(["👩‍💻 you"])
@@ -181,16 +195,16 @@ flowchart LR
     repo -->|download chart| cli
     cli ==>|"render locally,<br/>then send YAML"| api
 
-    classDef ctrl fill:#0F172A,stroke:#2563EB,stroke-width:2px,color:#FFFFFF
-    classDef eng fill:#D97706,stroke:#92400E,stroke-width:3px,color:#FFFFFF
-    classDef tgt fill:#0F172A,stroke:#16A34A,stroke-width:2px,color:#FFFFFF
+    classDef ctrl fill:#DBEAFE,stroke:#2563EB,stroke-width:2px,color:#1E293B
+    classDef eng fill:#FBBF24,stroke:#B45309,stroke-width:3px,color:#1E293B
+    classDef tgt fill:#DCFCE7,stroke:#16A34A,stroke-width:2px,color:#1E293B
     class you,repo,kc,cache ctrl
     class cli eng
     class api,objs,sec tgt
     linkStyle 6 stroke:#D97706,stroke-width:3px
-    style local fill:#000000,stroke:#94A3B8,color:#FFFFFF,fillStyle:solid
-    style cluster fill:#1E293B,stroke:#334155,color:#F1F5F9,fillStyle:solid
-    style ns fill:#000000,stroke:#94A3B8,color:#FFFFFF,fillStyle:solid
+    style local fill:#94A3B81A,stroke:#94A3B8
+    style cluster fill:#94A3B81A,stroke:#94A3B8
+    style ns fill:#94A3B81A,stroke:#94A3B8
 ```
 
 ```bash

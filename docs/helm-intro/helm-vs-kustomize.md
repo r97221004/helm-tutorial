@@ -12,15 +12,22 @@ Helm isn't the only answer to per-environment YAML. **Kustomize** is the other c
 ---
 config:
   look: handDrawn
+  layout: dagre
   theme: default
+  flowchart:
+    wrappingWidth: 300
   themeVariables:
     fontFamily: '"Comic Sans MS", "Comic Sans", "Segoe Print", "Bradley Hand", cursive'
-    clusterBkg: '#FAFAFA'
+    clusterBkg: '#94A3B81A'
     clusterBorder: '#94A3B8'
     lineColor: '#94A3B8'
-    edgeLabelBackground: '#475569'
+    edgeLabelBackground: '#F1F5F9'
   themeCSS: |
-    .edgeLabel, .edgeLabel p, .edgeLabel span { color: #FFFFFF !important; }
+    .edgeLabel, .edgeLabel p, .edgeLabel span { color: #1E293B !important; }
+    .edgeLabel p { padding: 0 5px !important; }
+    .cluster-label span, .cluster-label p { color: #1E293B !important; }
+    .cluster-label p { background-color: #F1F5F9 !important; padding: 0 5px !important; }
+    .node path:first-of-type, .rough-node path:first-of-type, .cluster path:first-of-type { stroke-width: 6.5px !important; }
 ---
 flowchart LR
     subgraph helm["⎈ Helm · templating"]
@@ -45,14 +52,14 @@ flowchart LR
     h ==> out
     k ==> out
 
-    classDef ctrl fill:#0F172A,stroke:#2563EB,stroke-width:2px,color:#FFFFFF
-    classDef eng fill:#D97706,stroke:#92400E,stroke-width:3px,color:#FFFFFF
-    classDef tgt fill:#0F172A,stroke:#16A34A,stroke-width:2px,color:#FFFFFF
+    classDef ctrl fill:#DBEAFE,stroke:#2563EB,stroke-width:2px,color:#1E293B
+    classDef eng fill:#FBBF24,stroke:#B45309,stroke-width:3px,color:#1E293B
+    classDef tgt fill:#DCFCE7,stroke:#16A34A,stroke-width:2px,color:#1E293B
     class t,v,b,p ctrl
     class h,k eng
     class out tgt
-    style helm fill:#1E293B,stroke:#334155,color:#F1F5F9,fillStyle:solid
-    style kust fill:#1E293B,stroke:#334155,color:#F1F5F9,fillStyle:solid
+    style helm fill:#94A3B81A,stroke:#94A3B8
+    style kust fill:#94A3B81A,stroke:#94A3B8
 ```
 
 Helm fills blanks in a template; Kustomize lays patches over plain YAML. The example below does the same change both ways.

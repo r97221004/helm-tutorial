@@ -4,7 +4,7 @@
 
 ---
 
-The [previous page](values-files.md) kept WordPress's values in a file. Sooner or later those values change: more Pods, a new hostname, a bigger disk. Then the chart itself gets a new version. Both are `helm upgrade`. This page changes values; the [next page](upgrading-versions.md) changes the chart version.
+The [previous page](values-files.md) kept WordPress's values in a file. Sooner or later those values change: more Pods, a new hostname, more memory. Then the chart itself gets a new version. Both are `helm upgrade`. This page changes values; the [next page](upgrading-versions.md) changes the chart version.
 
 Why not uninstall and install again with the new values? Because you would lose more than you gain:
 
@@ -17,19 +17,25 @@ Why not uninstall and install again with the new values? Because you would lose 
 
 ### Start from a known release
 
-So that your revision numbers match this page, start from a fresh install of the values file from the previous page. Run the commands from the cloned `helm-tutorial` folder, in the `wordpress` namespace. (If you already deleted that namespace, create it again and switch to it first, as on the [install page](installing-wordpress.md#a-namespace-for-the-lab).)
+This page continues from the release you installed on the previous page. Run the commands from the cloned `helm-tutorial` folder, in the `wordpress` namespace, and check that the release is at revision 1:
 
 ```bash
-helm uninstall my-wordpress     # only if it's still installed
+helm list
+```
+
+If it's at a later revision, or isn't there, install it again so your numbers match this page. The [Secret from the previous page](values-files.md#create-the-secret) must exist:
+
+```bash
+helm uninstall my-wordpress --ignore-not-found
 helm install my-wordpress bitnami/wordpress --version 34.2.7 \
   -f examples/helm-fundamentals/wordpress.yaml
 ```
 
-That's revision 1, with one WordPress Pod.
+That's revision 1, with three WordPress Pods.
 
 ### Find the values to change
 
-The goal: stop fixing the number of Pods, and let a HorizontalPodAutoscaler (HPA) choose between 2 and 10 from CPU and memory use. Find the chart's settings for it, on [Artifact Hub](artifact-hub.md) or with `helm show values`:
+The goal: stop fixing the number of Pods at three, and let a HorizontalPodAutoscaler (HPA) choose between 2 and 10 from CPU and memory use. Find the chart's settings for it, on [Artifact Hub](artifact-hub.md) or with `helm show values`:
 
 ```bash
 helm show values bitnami/wordpress --version 34.2.7 | grep -A5 '^autoscaling:'
@@ -83,7 +89,7 @@ DESCRIPTION: Upgrade complete
 Two parts of that command matter more than they look:
 
 - **`--version 34.2.7` keeps the chart where it is.** Without `--version`, `helm upgrade` uses the newest chart in your local repository index, so a values change can quietly become a chart upgrade too. Change one thing at a time; moving to a new version is the [next page](upgrading-versions.md).
-- **Both files are passed again.** As the [CLI page](values-cli.md#upgrading-which-values-survive) showed, an upgrade with any `-f` or `--set` starts from the chart's defaults plus only what you pass now. Leave out `wordpress.yaml`, and the NodePort, the blog name and the passwords go back to their defaults.
+- **Both files are passed again.** As the [CLI page](values-cli.md#upgrading-which-values-survive) showed, an upgrade with any `-f` or `--set` starts from the chart's defaults plus only what you pass now. Leave out `wordpress.yaml`, and the NodePort and the blog name go back to their defaults, and the chart no longer knows about your Secret.
 
 > **Not sure what an upgrade will change?** Add `--dry-run=server` to render it against the cluster without applying anything. The [helm-diff](https://github.com/databus23/helm-diff) plugin goes further: `helm diff upgrade` with the same arguments prints a line-by-line diff of the objects that would change.
 
@@ -96,9 +102,11 @@ kubectl get hpa
 ```
 
 ```text
-NAME           REFERENCE                 TARGETS                         MINPODS   MAXPODS   REPLICAS   AGE
-my-wordpress   Deployment/my-wordpress   memory: 41%/50%, cpu: 1%/50%    2         10        2          2m
+NAME           REFERENCE                 TARGETS                                     MINPODS   MAXPODS   REPLICAS   AGE
+my-wordpress   Deployment/my-wordpress   memory: <unknown>/50%, cpu: <unknown>/50%   2         10        2          2m
 ```
+
+`<unknown>` means the cluster has no metrics-server, and a kubeadm cluster doesn't come with one. The HPA still enforces `minReplicas`, so you get 2 Pods; it just can't scale on load. With a metrics-server, which k3s ships, you see real numbers such as `memory: 41%/50%, cpu: 1%/50%`, and the HPA adds Pods, up to 10, when either goes above its target. The 50% memory target is tight for WordPress on the chart's default `micro` resources; if it keeps scaling up, add `targetMemory: 80` under `autoscaling:` and upgrade again.
 
 ```bash
 kubectl get pods
@@ -111,33 +119,11 @@ my-wordpress-5d8c7f9b6d-r7m2q   1/1     Running   0          2m
 my-wordpress-mariadb-0          1/1     Running   0          12m
 ```
 
-The first WordPress Pod kept running. The upgrade didn't touch the Pod template, so there was nothing to roll out: the HPA raised the count to its minimum of 2 and one Pod was added. A change that does touch the template, like a new image or new resource requests, replaces the Pods one by one instead. Add `-w` to `kubectl get pods` to watch that happen.
+Three Pods became two, but not directly. With `replicas` gone from the Deployment, Kubernetes fell back to its default of 1 and stopped two Pods; seconds later the HPA raised the count to its minimum of 2, which added a new one. The remaining Pod kept running throughout: the upgrade didn't touch the Pod template, so there was nothing to roll out. A change that does touch the template, like a new image or new resource requests, replaces the Pods one by one instead. Add `-w` to `kubectl get pods` to watch that happen.
 
-Your numbers in `TARGETS` will differ, and older `kubectl` versions print them without the metric names, as `41%/50%, 1%/50%`. Two cases are worth knowing:
+> **Watch out for that dip in production.** Until the new Pod is ready, often around a minute, one Pod takes all the traffic. Switch a busy app to an autoscaler at a quiet time, or turn autoscaling on from the first install.
 
-- **`<unknown>`** means the cluster has no metrics-server. k3s ships one; a kubeadm cluster doesn't. The HPA still enforces `minReplicas`, so you still get 2 Pods; it just can't scale on load.
-- **memory above 50%** makes the HPA add Pods, up to 10. That's the default `targetMemory` at work, and it's tight for WordPress on the requests of the chart's default `micro` resource preset. If it keeps scaling up, add `targetMemory: 80` to the file and upgrade again.
-
-Finally, check that the upgrade kept everything else. The site still answers on NodePort 30080 (`ssh -L 9090:localhost:30080 <YOUR_USER>@<YOUR_VM_IP>`, then open <http://localhost:9090>), with *My Helm Blog* as its title: the values from `wordpress.yaml` came through because the command passed it again.
-
-### What about `--reuse-values`?
-
-Many guides, and many people, write this upgrade differently: pass only the new file, plus `--reuse-values`:
-
-```bash
-helm upgrade my-wordpress bitnami/wordpress --version 34.2.7 \
-  --reuse-values -f examples/helm-fundamentals/wordpress-autoscale.yaml
-```
-
-It works: Helm takes the values stored in the current revision and merges the new file on top, so the NodePort and the passwords survive without passing `wordpress.yaml` again. The catch is that the release's values become the sum of every upgrade ever run, and no file contains them:
-
-- **Keys you stop passing never go away.** Say revision 1 had also used `wordpress-scale.yaml`. After the upgrade above, `replicaCount: 2` and `resourcesPreset: small` are still in the release, though the command didn't mention them. `replicaCount` is now harmless, since the chart ignores it once autoscaling is on, but `resourcesPreset: small` keeps applying, and nothing on the command line says so.
-- **Removing a key takes a special value.** Deleting `autoscaling` from your file doesn't turn autoscaling off; the stored `enabled: true` stays. You need `--set autoscaling.enabled=false`, or `--set autoscaling=null`, which deletes the whole key so the chart's default `enabled: false` applies again.
-- **Chart defaults are frozen.** With `--reuse-values`, Helm doesn't just keep your stored values: it also keeps the *old* chart's defaults, in place of the new chart's `values.yaml`. On a chart upgrade, even keys you never set miss the new version's defaults. That's the [next page's](upgrading-versions.md) problem, and `--reset-then-reuse-values` is the flag for it.
-
-Don't run that command now: it would add a revision, and the next pages count on two. `--reuse-values` is fine for a quick change by hand. For anything you'll keep, pass the full set of files every time: the command then says exactly what the release contains.
-
-> **The database passwords are safe either way.** The usual reason given for `--reuse-values` is that an upgrade without it would generate new database passwords. Here they're in `wordpress.yaml`, so every upgrade passes the same ones. And as the [CLI page](values-cli.md#upgrading-which-values-survive) found, this chart reuses the passwords already in its Secrets even when none are passed.
+Finally, check that the upgrade kept everything else. The site still answers on NodePort 30080 (`http://<YOUR_VM_IP>:30080`, or [through SSH](installing-wordpress.md#open-the-site) if a firewall blocks the port), with *My Helm Blog* as its title: the values from `wordpress.yaml` came through because the command passed it again.
 
 ### What the upgrade recorded
 
@@ -155,20 +141,33 @@ REVISION  STATUS      CHART             APP VERSION  DESCRIPTION
 
 `deployed` is the revision running now; `superseded` means an older one, replaced by a later upgrade. (`helm history` also has an `UPDATED` column, left out here.)
 
-`helm get values` shows the current revision's values. Add `--revision` for any other, and compare the two to see exactly what an upgrade changed:
+`helm get values` shows the current revision's values. Add `--revision` for any other:
 
 ```bash
 helm get values my-wordpress --revision 1
-diff <(helm get values my-wordpress --revision 1) <(helm get values my-wordpress)
 ```
 
-```text
-1a2,5
-> autoscaling:
->   enabled: true
->   maxReplicas: 10
->   minReplicas: 2
+To see exactly what an upgrade changed, you don't have to compare the two by eye. Let `diff` do it, with revision 1 on the left and the current one on the right:
+
+```bash
+diff -u <(helm get values my-wordpress --revision 1) <(helm get values my-wordpress)
 ```
+
+```diff
+--- /dev/fd/63  …
++++ /dev/fd/62  …
+@@ -1,4 +1,8 @@
+ USER-SUPPLIED VALUES:
++autoscaling:
++  enabled: true
++  maxReplicas: 10
++  minReplicas: 2
+ existingSecret: custom-wordpress-credentials
+ mariadb:
+   auth:
+```
+
+`-u` prints the same format as `git diff`: `+` lines are new in the current revision, `-` lines are gone, and the rest is context. The upgrade added `autoscaling` and changed nothing else. (`<( … )` hands a command's output to `diff` as if it were a file, which is why the names are `/dev/fd/…`.)
 
 The same works for the rendered objects, with `helm get manifest --revision`. When an upgrade misbehaves, this is the first thing to look at: what's different from the revision that worked.
 
@@ -187,6 +186,27 @@ sh.helm.release.v1.my-wordpress.v2   helm.sh/release.v1   1      2m
 ```
 
 `v1` was written by the install, `v2` by the upgrade. Each holds that revision's values and its full rendered manifest, so a release you upgrade every day would grow without limit. `helm upgrade` keeps **10 revisions** by default and deletes the oldest beyond that. Change the limit by adding `--history-max 5` to an upgrade, or for every command with the `HELM_MAX_HISTORY` environment variable; `0` means no limit. Keep enough to roll back to a revision from before the last few changes; the [rollback page](rollbacks.md) uses them.
+
+### What about `--reuse-values`?
+
+Many guides write this upgrade differently: only the new file, plus `--reuse-values`. **Don't run this one**; it would add a revision, and the next pages count on two:
+
+```text
+helm upgrade my-wordpress bitnami/wordpress --version 34.2.7 \
+  --reuse-values -f examples/helm-fundamentals/wordpress-autoscale.yaml
+```
+
+It works: Helm merges the new file on top of the values stored in the current revision. The catch is that the release's values become the sum of every upgrade ever run, and no file contains them:
+
+- **Keys you stop passing never go away.** Had an earlier revision used `wordpress-scale.yaml`, its `resourcesPreset: small` would still apply, and nothing on the command line would say so.
+- **Removing a key takes a special value.** Deleting `autoscaling` from your file doesn't turn it off. You need `--set autoscaling.enabled=false`, or `--set autoscaling=null` to go back to the chart's default.
+- **Chart defaults are frozen.** Helm also keeps the *old* chart's defaults, so a chart upgrade misses the new ones. That's the [next page's](upgrading-versions.md) problem, and `--reset-then-reuse-values` is the flag for it.
+
+`--reuse-values` is fine for a quick change by hand. For anything you'll keep, pass the full set of files every time: the command then says exactly what the release contains.
+
+> **Do you need it to keep the database passwords?** That's the usual reason given for `--reuse-values`. Not here: they're in your own Secret, which no upgrade touches, and `wordpress.yaml` names it every time.
+
+### Keep the release
 
 Leave the release running: the next pages upgrade it to a new chart version and roll it back.
 

@@ -19,7 +19,7 @@ cd ~/charts
 
 The folder name is up to you; `nginx-chart` would work just as well. What makes a folder a chart is what's inside it.
 
-Create each file below with any editor on the VM, like `nano` or `vim`. Typing them is the best way to learn the layout, but if you'd rather copy them, use the clone of this repository from [Setting Values via Files](../helm-fundamentals/values-files.md#install-and-upgrade-with--f):
+Create each file below with any editor on the VM, like `nano` or `vim`. Typing them is the best way to learn the layout, but if you'd rather copy them, use the clone of this repository from [Setting Values via Files](../helm-fundamentals/values-files.md#start-clean):
 
 ```bash
 git -C ~/helm-tutorial pull                                     # get the latest examples
@@ -220,7 +220,7 @@ service/kubernetes   ClusterIP   10.96.0.1       <none>        443/TCP   5d
 service/nginx-svc    ClusterIP   10.105.38.214   <none>        80/TCP    20s
 ```
 
-The CHART column comes from `name` and `version` in `Chart.yaml`, and APP VERSION from `appVersion`. Confirm NGINX answers through the Service:
+The CHART column comes from `name` and `version` in `Chart.yaml`, and APP VERSION from `appVersion`. This Service is a `ClusterIP`, reachable only from inside the cluster, so there's no nodePort to open as there was [for WordPress](../helm-fundamentals/installing-wordpress.md#open-the-site). `kubectl port-forward` opens a temporary tunnel instead: here, from port 8080 on the VM to the Service's port 80. Confirm NGINX answers:
 
 ```bash
 kubectl port-forward svc/nginx-svc 8080:80 &   # runs in the background
