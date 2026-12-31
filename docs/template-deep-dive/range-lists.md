@@ -39,28 +39,6 @@ The Deployment listed the container port only when `service.enabled` was true. T
 
 An empty list counts as false, and so does a key that isn't set at all, as on [Part 3](../creating-charts/go-templates-3.md#more-conditions). This one test covers `services: []` and a `values.yaml` with no `services` key.
 
-Sometimes you need the number itself, though: say, to do something only when there's **more than one** Service. `len` returns the length of a list:
-
-```yaml
-{{- if gt (len .Values.services) 1 }}
-```
-
-To try it, temporarily put that line in place of the Deployment's `{{- if .Values.services }}`. It works while `services` exists. Now delete the `services` key from `values.yaml` and render:
-
-```text
-Error: template: templating-deep-dive/templates/deployment.yaml:…: executing "templating-deep-dive/templates/deployment.yaml" at <len .Values.services>: error calling len: len of nil pointer
-```
-
-This one is a single line. When a function like `len` itself returns the error, Helm 4 can't split it into steps and prints Go's message as it is, starting with `template:`.
-
-A missing key is `nil`, and `len` can't measure nothing. The fix is to fall back on an empty list before measuring:
-
-```yaml
-{{- if gt (.Values.services | default list | len) 1 }}
-```
-
-Read the pipeline left to right: take `.Values.services`; if it's empty or missing, use `list` instead, called with no arguments, which gives an empty list; then take the length. A missing key now gives 0 instead of an error. Undo the experiment: put `services` back in `values.yaml`, and the Deployment's plain `{{- if .Values.services }}` back in place.
-
 ### Looping with `range`
 
 Now the Service. `range` runs the block up to its `end` once for each item in a list. Written with two variables, it hands you each item's **index**, counting from 0, and the **item** itself:
@@ -83,7 +61,7 @@ It's the [variable syntax](variables.md) with two names instead of one. Inside t
 
 With one variable you get the item, not the index. The index needs the two-variable form. All three move `.`, which matters in a moment. When you see `{{- range .Values.ingress.hosts }}` followed by `{{ .host }}` in a chart, that's the first form: `.host` is a field of the current item, not of the top-level object.
 
-`range` also handles a missing list by itself. If `.Values.services` isn't set, the loop runs zero times, with no error, so no `default list` is needed here.
+`range` also handles a missing list by itself. If `.Values.services` isn't set, the loop runs zero times, with no error. To output something in that case, add an `{{- else }}` before the `end`: its block runs when the list is empty or missing.
 
 Replace the `if .Values.service.enabled` around `service.yaml` with a `range`, and read the type, port and node port from `$svc`:
 
@@ -220,6 +198,40 @@ Two documents, two names, two types, one template.
 
 > **Index-based names follow the list's order.** Swap the two items, and `-svc-0` becomes the NodePort Service. Delete the first, and the NodePort Service moves from `-svc-1` to `-svc-0`. On `helm upgrade`, Kubernetes sees changed objects under the old names, or a deleted one and a new one. A Service can even be deleted and recreated, which gives it a new cluster IP. A stable name would be better: give each item a `name` field and use `$svc.name`. Or make `services` a map keyed by name, which is what the [next page](range-dictionaries.md) loops over. As with the suffix on [If and If-Else](if-else.md#bringing-the-service-over), the index is also added after `fullname`'s 63-character cut.
 
+### Overriding a list replaces it
+
+Overriding one field of one item doesn't work the way you might expect. Helm replaces a list whole instead of merging it with the default. With `--set 'services[0].port=8080'` (quoted, because some shells treat `[0]` as a filename pattern), the new list has a single item with only a `port`: the NodePort Service is gone, and the first Service's `type` is empty. To change one field, a user has to repeat the whole list. The next page shows how [maps avoid this](range-dictionaries.md#maps-are-easier-to-override).
+
+### Counting the items
+
+`if .Values.services` tells you whether there are any items. Sometimes you need the number itself: say, to do something only when there's **more than one** Service. `len` returns the length of a list. To try it, temporarily replace the Deployment's `{{- if .Values.services }}` with:
+
+```yaml
+          {{- if gt (len .Values.services) 1 }}
+```
+
+With two Services in the list, the chart renders as before. Now render it without the `services` key. Setting it to `null` removes it for this one command:
+
+```bash
+helm template my-release . --set services=null
+```
+
+```text
+Error: template: templating-deep-dive/templates/deployment.yaml:…: executing "templating-deep-dive/templates/deployment.yaml" at <len .Values.services>: error calling len: len of nil pointer
+```
+
+This error is a single line, unlike the two above. When a function like `len` itself returns the error, Helm 4 can't split it into steps and prints Go's message as it is, starting with `template:`.
+
+A missing key is `nil`, and `len` can't measure nothing. The fix is to fall back on an empty list before measuring:
+
+```yaml
+          {{- if gt (.Values.services | default list | len) 1 }}
+```
+
+Read the pipeline left to right: take `.Values.services`; if it's empty or missing, use `list` instead, called with no arguments, which gives an empty list; then take the length. Run the same command again: a missing key now counts as 0, and only the Deployment is rendered, without `ports`.
+
+This chart only needs to know whether there's any Service, so put the plain `{{- if .Values.services }}` back.
+
 ### The whole file
 
 ```yaml
@@ -293,6 +305,7 @@ What to take from this page:
 - **The dot moves inside `range`.** Use `$` for anything from the top level, including the context you pass to `include`.
 - **`---` separates objects.** A loop that outputs objects starts each one with it.
 - **`if` tests for an empty list. `len` needs `default list`** when the key might be missing.
+- **Overriding a list replaces it whole.** Changing one field means repeating every item.
 - **Names need to be unique and stable.** An index makes them unique, but not stable.
 
 The [next page](range-dictionaries.md) loops over a map instead of a list, where each item comes with a key you can use as a stable name.

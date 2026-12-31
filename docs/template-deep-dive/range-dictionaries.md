@@ -113,7 +113,7 @@ helm template my-release . --set services.external.nodePort=30008 \
 
 Merging has a catch, though: an empty map removes nothing. A user values file with `services: {}` is merged with the defaults, which adds no keys and deletes none, so both default Services are still there. To switch all of them off, delete the whole key with `services: null`, or `--set services=null`. With the key gone, the Deployment's `if` is false and the `range` runs zero times.
 
-With the list, any user values file that sets `services` replaces the whole default list. To change one field, the user has to copy every item. `--set services[1].nodePort=30008` doesn't help either. It builds a new list that replaces the default one, so the other item and the other fields are lost. [Setting Values via the CLI](../helm-fundamentals/values-cli.md#--set-syntax) has the `--set` syntax for list items.
+With the list, any user values file that sets `services` replaces the whole default list. To change one field, the user has to copy every item. `--set 'services[1].nodePort=30008'` doesn't help either. It builds a new list that replaces the default one, so the other item and the other fields are lost. [Setting Values via the CLI](../helm-fundamentals/values-cli.md#--set-syntax) has the `--set` syntax for list items.
 
 ### The whole file
 
