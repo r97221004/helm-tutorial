@@ -85,7 +85,13 @@ What if you want both: spaces replaced **and** lowercase? Passing one function's
 grouped: {{ lower replace " " "-" .Values.test }}   # wrong
 ```
 
-The engine reads this as `lower` with four arguments, `replace`, `" "`, `"-"` and `.Values.test`, and fails with a "wrong number of args" error: `lower` takes exactly one. Delete that line, and wrap the inner call in parentheses instead, so that its result becomes the single argument. Add it under a new comment:
+```text
+Error: intro-go-templating/templates/sandbox.yaml:8:12
+  executing "intro-go-templating/templates/sandbox.yaml" at <lower>:
+    wrong number of args for lower: want 1 got 4
+```
+
+The first line says where: the file, the line and the column (your line number may differ). The last says what: the engine read this as `lower` with four arguments, `replace`, `" "`, `"-"` and `.Values.test`, but `lower` takes exactly one. Delete that line, and wrap the inner call in parentheses instead, so that its result becomes the single argument. Add it under a new comment:
 
 ```yaml
 {{- /* Combining functions */}}
@@ -139,6 +145,21 @@ lowerThenReplace: i am a string
 ```
 
 In `lowerThenReplace`, `lower` turned `I` into `i` first, so `replace` found no `I` to replace. A pipeline runs strictly left to right, and each step only sees what the previous one produced.
+
+### When a value is missing or has the wrong type
+
+Names are case-sensitive, and a misspelled value isn't always an error. Try these lines one at a time, and delete each one before the next:
+
+| Line | Result |
+|------|--------|
+| `typo: {{ .Values.Test }}` | no error, just an empty `typo:` |
+| `typo: {{ .Values.Test \| lower }}` | `invalid value; expected string` |
+| `number: {{ 3 \| lower }}` | an error too: `lower` takes only a string |
+| `number: {{ 3 \| toString \| lower }}` | `number: 3` |
+
+The first is the one to watch for: a value that doesn't exist prints as nothing, so the typo only shows if you read the output. In the second, `lower` does complain, but about what it received, not about the name. So when an error says `invalid value`, check the spelling of the value first.
+
+The last two are about types. A value like `3` in `values.yaml` is a number, not a string, and string functions reject it. `toString` converts it first.
 
 ### The whole file
 

@@ -15,6 +15,15 @@ The NGINX chart from [Creating Our First Helm Chart](first-chart.md) is plain YA
 
 Edit the chart in `~/charts/nginx`. The finished version is in [`examples/creating-charts/values-yaml/nginx/`](../../examples/creating-charts/values-yaml/nginx/).
 
+> **No `~/charts/nginx` yet?** Start from version 0.1.0, the finished chart from [Creating Our First Helm Chart](first-chart.md), instead of redoing the earlier pages. This overwrites a chart that's already there:
+>
+> ```bash
+> mkdir -p ~/charts
+> cp -r ~/helm-tutorial/examples/creating-charts/first-chart/nginx ~/charts/
+> ```
+>
+> The copy comes from your clone of this repository. No `~/helm-tutorial` either? Run `git clone https://github.com/r97221004/helm-tutorial.git ~/helm-tutorial` first.
+
 ### Document every value
 
 `values.yaml` is the chart's interface: it's the first file anyone reads to find out what they can change, so every value gets a comment. This chart uses the `## @param <name> <description>` format you saw in the WordPress chart's `values.yaml` in [Part 3](../helm-fundamentals/exploring-configuration.md). It's Bitnami's convention, and their [readme-generator-for-helm](https://github.com/bitnami/readme-generator-for-helm) can turn these comments into the parameter table of a README. Plain comments are fine too; what matters is that every value has one, starting with the value's name, as Helm's [best practices](https://helm.sh/docs/chart_best_practices/values/#document-valuesyaml) recommend.
@@ -50,26 +59,30 @@ helm template ./nginx --show-only templates/deployment.yaml | grep replicas
 
 Change `replicaCount` to `3` in `values.yaml` and render again: `replicas: 3`. Then set it back to `1`. The default belongs in the file; a user who wants three replicas sets that in their own values.
 
-> **A typo doesn't fail.** Misspell the key in the template, `{{ .Values.replicaCont }}`, and render again:
->
-> ```text
->   replicas:
-> ```
->
-> No error. A key that doesn't exist renders as nothing, and Kubernetes treats an empty `replicas` as unset and runs 1 replica. Everything looks fine, until `--set replicaCount=3` has no effect. Two habits catch it:
->
-> - **Render after every change**, and read the lines you changed.
-> - **Use `required`** for a value the chart can't work without. It stops rendering with your message when the value is missing, whether the user removed it or the template misspelled it:
->
->   ```yaml
->   replicas: {{ required "replicaCount is required" .Values.replicaCont }}
->   ```
->
->   ```text
->   Error: execution error at (nginx/templates/deployment.yaml:8:…): replicaCount is required
->   ```
->
-> Fix the typo before you go on. This chart keeps plain `{{ .Values.replicaCount }}`, since `values.yaml` always provides a default.
+### When a key is misspelled
+
+A typo in a value's name doesn't fail. Misspell the key in the template, `{{ .Values.replicaCont }}`, and render again:
+
+```text
+  replicas:
+```
+
+No error. A key that doesn't exist renders as nothing, and Kubernetes treats an empty `replicas` as unset and runs 1 replica. Everything looks fine, until `--set replicaCount=3` has no effect. Two habits catch it:
+
+- **Render after every change**, and read the lines you changed.
+- **Use `required`** for a value the chart can't work without. It stops rendering with your message when the value is missing, whether the user removed it or the template misspelled it:
+
+  ```yaml
+  replicas: {{ required "replicaCount is required" .Values.replicaCont }}
+  ```
+
+  ```text
+  Error: execution error at (nginx/templates/deployment.yaml:8:…): replicaCount is required
+  ```
+
+A typo in a parent key does fail: `.Values.imge.tag` stops with the nil pointer error from [Part 3](go-templates-3.md#more-conditions), because there's no `imge` to look inside. Only the last part of the path fails silently.
+
+Fix the typo before you go on. This chart keeps plain `{{ .Values.replicaCount }}`, since `values.yaml` always provides a default.
 
 ### image.name and image.tag
 
@@ -96,7 +109,9 @@ In `deployment.yaml`, build the image from both values:
           image: "{{ .Values.image.name }}:{{ .Values.image.tag }}"
 ```
 
-The quotes around the whole expression make the result a string in the rendered YAML, whatever the values contain. A key path like `.Values.image.name` simply walks down the YAML: `image`, then `name`.
+The quotes around the whole expression make the result a string in the rendered YAML. They can't repair a tag that was already read as a number, though: a user who writes `tag: 1.10` without quotes in their own values file gets `nginx:1.1`. (`--set image.tag=1.10` is safe.)
+
+A key path like `.Values.image.name` simply walks down the YAML: `image`, then `name`.
 
 ### containerPorts.http
 
@@ -117,6 +132,8 @@ In `deployment.yaml`:
 ```
 
 The Service will read the same value as its `targetPort` in the next step. One value, two places that can no longer drift apart. That's a good reason to turn something into a value even when users rarely change it.
+
+> **This value describes the port; it doesn't set it.** The official `nginx` image listens on 80 whatever the chart says. With `--set containerPorts.http=8080`, the Service would send its traffic to 8080, where nothing answers. Change it only together with an image or a configuration that listens on another port, like `nginxinc/nginx-unprivileged` on 8080.
 
 ### service.type and service.port
 

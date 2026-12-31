@@ -2,13 +2,13 @@ labels:
   {{- if eq .Values.environment "production" }}
   environment: production
   build: stable
-  publicIngress: true
+  publicIngress: "true"
   {{- else if eq .Values.environment "staging" }}
   environment: staging
   build: beta
-  publicIngress: false
+  publicIngress: "false"
   {{- else }}
   environment: dev
   build: alpha
-  publicIngress: false
+  publicIngress: "false"
   {{- end }}

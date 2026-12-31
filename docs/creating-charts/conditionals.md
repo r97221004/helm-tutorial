@@ -4,9 +4,18 @@
 
 ---
 
-Every install of the NGINX chart from [Using Release and Chart Information](built-in-objects.md) creates a Deployment and a Service. But not every install needs one: NGINX might run a background job that nothing connects to, or another chart might already define the Service that sends traffic to it. This page lets the user switch the Service off with a value, using the `if` from [Go Templates: Part 3](go-templates-3.md), applied to a whole object instead of a few lines.
+Every install of the NGINX chart from [Using Release and Chart Information](built-in-objects.md) creates a Deployment and a Service. But not every install needs the Service: another team, or another chart, might already manage the one that sends traffic to these Pods. This page lets the user switch the Service off with a value, using the `if` from [Go Templates: Part 3](go-templates-3.md), applied to a whole object instead of a few lines.
 
 Edit the chart in `~/charts/nginx`. The finished version is in [`examples/creating-charts/conditionals/nginx/`](../../examples/creating-charts/conditionals/nginx/).
+
+> **No `~/charts/nginx` yet?** Start from version 0.3.0, the finished chart from [Using Release and Chart Information](built-in-objects.md), instead of redoing the earlier pages. This overwrites a chart that's already there:
+>
+> ```bash
+> mkdir -p ~/charts
+> cp -r ~/helm-tutorial/examples/creating-charts/built-in-objects/nginx ~/charts/
+> ```
+>
+> The copy comes from your clone of this repository. No `~/helm-tutorial` either? Run `git clone https://github.com/r97221004/helm-tutorial.git ~/helm-tutorial` first.
 
 ### A value to switch it
 
@@ -45,7 +54,9 @@ metadata:
 
 When `service.enabled` is true, everything between `if` and `end` is rendered, as before. When it's false, nothing is: the file renders empty, and Helm leaves an empty file out entirely.
 
-The condition is just the value, not a comparison. As on [Part 3](go-templates-3.md#more-conditions), `true` passes and `false` doesn't. And `.Values.service.enabled` can't hit the nil pointer error from that page: `values.yaml` always defines `service`, and a user's values are merged into it, not swapped for it.
+The condition is just the value, not a comparison. As in [Part 3](go-templates-3.md#more-conditions), `true` passes and `false` doesn't. The nil pointer error from that page isn't a worry in normal use: `values.yaml` always defines `service`, and a user's values are merged into it, not swapped for it. Only `--set service=null`, which deletes the whole block, brings the error back.
+
+> **The string `"false"` leaves the Service on.** Any non-empty string counts as true, so `enabled: "false"` in a values file, or `--set-string service.enabled=false`, still creates it. Use a plain `false`.
 
 The `{{-` on the last line removes the newline before `end`, so the rendered Service doesn't end in a blank line. On the first line there's nothing before it to trim; the dash is there by habit, so every control line looks the same.
 
@@ -118,6 +129,8 @@ No resources found in default namespace.
 
 Helm deleted it. On every upgrade, Helm compares the new manifest with the previous revision's: objects that are new get created, objects that are gone get deleted. That makes a `.enabled` value a real on/off switch, not just a way to skip creating something the first time.
 
+> **Switching off a Service that's in use cuts its clients off right away.** Switching it back on creates a new Service, usually with a different ClusterIP. Its DNS name stays the same, so clients should connect by name, not by IP.
+
 ### Conditions inside an object
 
 The same `if` works on a few lines inside a template, the way you used it on the labels in [Part 3](go-templates-3.md). For example, a NodePort Service lets you fix the port on the node, like the `30080` you gave WordPress in [Setting Values via Files](../helm-fundamentals/values-files.md). Only NodePort and LoadBalancer Services have node ports, so render the field only for those two types.
@@ -148,8 +161,22 @@ And in `service.yaml`, under the port:
 
 The condition needs both: the type must be `NodePort` or `LoadBalancer`, which is `eq` with more than two arguments from [Part 3](go-templates-3.md#more-conditions), and a port must be set; an empty string counts as false. Indent the inner `if` and `end` to match the field they control, and keep the `{{-` on both, so neither leaves a blank line inside the `ports` list.
 
+Render it with the defaults first. A ClusterIP Service has no `nodePort` line at all:
+
 ```bash
 helm template my-nginx ./nginx --show-only templates/service.yaml | grep -A4 'ports:'
+```
+
+```text
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 80
+```
+
+Then as a NodePort Service with a fixed port, and the line appears:
+
+```bash
 helm template my-nginx ./nginx --show-only templates/service.yaml \
   --set service.type=NodePort --set service.nodePort=30080 | grep -A4 'ports:'
 ```
@@ -159,14 +186,10 @@ helm template my-nginx ./nginx --show-only templates/service.yaml \
     - protocol: TCP
       port: 80
       targetPort: 80
-  ports:
-    - protocol: TCP
-      port: 80
-      targetPort: 80
       nodePort: 30080
 ```
 
-The first render, a ClusterIP Service, has no `nodePort` line at all; the second has it. With a NodePort or LoadBalancer type but no `nodePort`, the field is left out too, and Kubernetes picks a free port in the 30000–32767 range.
+With a NodePort or LoadBalancer type but no `nodePort`, the field is left out too, and Kubernetes picks a free port in the 30000–32767 range.
 
 Bump `version` in `Chart.yaml` to `0.4.0` and run `helm lint ./nginx`.
 

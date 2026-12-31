@@ -4,18 +4,18 @@ metadata:
   name: {{ .Release.Name }}-{{ .Chart.Name }}
   labels:
     app: {{ .Chart.Name }}
-    release: {{ .Release.Name }}
+    release: {{ .Release.Name | quote }}
 spec:
   replicas: {{ .Values.replicaCount }}
   selector:
     matchLabels:
       app: {{ .Chart.Name }}
-      release: {{ .Release.Name }}
+      release: {{ .Release.Name | quote }}
   template:
     metadata:
       labels:
         app: {{ .Chart.Name }}
-        release: {{ .Release.Name }}
+        release: {{ .Release.Name | quote }}
     spec:
       containers:
         - name: {{ .Chart.Name }}

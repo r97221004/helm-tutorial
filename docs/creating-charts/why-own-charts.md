@@ -29,7 +29,7 @@ The same goes for software whose public chart is abandoned or doesn't fit how yo
 
 ### 2. Configuration tailored to your app
 
-A public chart has to work for everyone who installs it, so it exposes everything. `helm show values bitnami/wordpress` prints more than 1,000 lines, and you changed a dozen of them.
+A public chart has to work for everyone who installs it, so it exposes everything. `helm show values bitnami/wordpress` prints more than 1,000 lines, and you set a handful of them.
 
 Your own chart only has to work for your app. Its `values.yaml` holds the settings that actually change between installs, and nothing else:
 
@@ -57,33 +57,24 @@ With a public chart, you can only change what its author made into a value. Need
 In your own chart, the templates are yours. You decide which objects it contains and every field in them, and you can build in what only your app needs. For example, `app-chart` can run your app's database migrations as a Job, through one of the [hooks](../helm-intro/benefits.md#-hooks-and-tests) from Part 1. No public chart knows that command; in yours, it's part of the chart, not a step someone has to remember:
 
 ```yaml
-# templates/job-migrate.yaml
-apiVersion: batch/v1
+# templates/job-migrate.yaml (excerpt)
 kind: Job
 metadata:
-  name: {{ .Release.Name }}-migrate
   annotations:
-    "helm.sh/hook": post-install,pre-upgrade             # after the first install, and before every upgrade
-    "helm.sh/hook-delete-policy": before-hook-creation   # remove the last run's Job first
-spec:
-  template:
-    spec:
-      restartPolicy: Never
-      containers:
-        - name: migrate
-          image: "myorg/web:{{ .Values.web.tag | default .Chart.AppVersion }}"   # same image as the app
-          command: ["./manage", "migrate"]                                       # your app's own command
+    "helm.sh/hook": post-install,pre-upgrade   # after the first install, and before every upgrade
+# …
+          command: ["./manage", "migrate"]     # your app's own command
 ```
 
-It runs once per install or upgrade, not once per Pod. `post-install`, not `pre-install`, because the database is part of the same chart and doesn't exist until the install has created it.
+It runs once per install or upgrade, not once per Pod. `post-install`, not `pre-install`, because the database is part of the same chart and doesn't exist until the install has created it. Created doesn't mean ready, though: by default Helm doesn't wait for the database's Pod to start before it runs the hook, so the migration command has to wait for the connection or be safe to retry.
 
-Templates like this are what the rest of Part 4 teaches, starting with [Go templates](go-templates-1.md).
+Don't worry about the syntax yet. Templates are what the rest of Part 4 teaches, starting with [Go templates](go-templates-1.md).
 
 ### 4. Versioning
 
-A change to your app often touches several objects at once. A new feature might add a ConfigMap key and an env var in the Deployment that reads it. In a chart, both ship together as one chart version, say `app-chart` 2.2.0. `helm upgrade` applies them as one revision, and `helm rollback` reverts both, as [release management](../helm-intro/benefits.md#-release-management) showed.
+A change to your app often touches several objects at once. A new feature might add a ConfigMap key and an env var in the Deployment that reads it. In a chart, both ship together as one chart version, say `app-chart` 2.2.0. `helm upgrade` applies them as one revision, and `helm rollback` reverts both, as [release management](../helm-intro/benefits.md#-release-management) showed. The exception is data: a database migration like the one above [stays run](../helm-fundamentals/rollbacks.md#what-a-rollback-doesnt-undo), so write migrations that the previous version of your app can live with.
 
-This alone can be reason enough to package your app, even if it needed no templating at all: every deployed version of it has a number, and you can go back to any of them.
+This alone can be reason enough to package your app, even if it needed no templating at all: every deployed version of it has a number, and you can go back to an earlier one. `helm rollback` reaches the [last 10 revisions](../helm-fundamentals/upgrading-values.md#where-revisions-are-kept) by default; for anything older, run `helm upgrade` with that chart version, as long as you kept its package.
 
 ### 5. Organizational standards
 
@@ -108,7 +99,7 @@ Some rules are hard-coded, so no value can turn them off. Others are required, s
             {{- required "set resources in your values" .Values.resources | toYaml | nindent 12 }}
 ```
 
-App teams then set only what's theirs, like the image, replicas and resources, and get the rest right automatically. A fix to the shared chart, say a stricter security setting, reaches every service with its next upgrade.
+App teams then set only what's theirs, like the image, replicas and resources, and get the rest right automatically. (`required` only checks that something was set; the next page's [schema file](chart-structure.md#valuesyaml-and-valuesschemajson) can check what.) A fix to the shared chart, say a stricter security setting, reaches each service when it upgrades to the new chart version.
 
 > **A chart standardizes; it doesn't enforce.** The rules only apply to installs that use the shared chart. Nothing stops a team from using a different chart or running `kubectl apply`. To guarantee a rule across the cluster, add an **admission policy**, which rejects any object that breaks it, however it was created: Kubernetes' built-in ValidatingAdmissionPolicy, or a tool such as Kyverno or OPA Gatekeeper. The shared chart makes the compliant path the easy one; the policy catches everything else.
 

@@ -28,11 +28,11 @@ labels:
   {{ if eq .Values.environment "production" }}
   environment: production
   build: stable
-  publicIngress: true
+  publicIngress: "true"
   {{ else }}
   environment: dev
   build: alpha
-  publicIngress: false
+  publicIngress: "false"
   {{ end }}
 ```
 
@@ -55,10 +55,12 @@ labels:
 
   environment: production
   build: stable
-  publicIngress: true
+  publicIngress: "true"
 ```
 
 The production labels are in, the dev labels are out. And there's the gap from [Part 1](go-templates-1.md#the-blank-line-problem) again: the `{{ if }}` line rendered nothing but left its line behind. The `{{ else }}` and `{{ end }}` lines leave gaps too, but they happen to fall at the end of the file, where Helm trims them away.
+
+The quotes around `"true"` and `"false"` matter: a Kubernetes label's value has to be a string, and the API server rejects a bare `true`.
 
 Now override the value:
 
@@ -73,7 +75,7 @@ labels:
 
   environment: dev
   build: alpha
-  publicIngress: false
+  publicIngress: "false"
 ```
 
 Anything that isn't `production` gets the `else` branch, so `staging` is treated as dev.
@@ -87,11 +89,11 @@ labels:
   {{- if eq .Values.environment "production" }}
   environment: production
   build: stable
-  publicIngress: true
+  publicIngress: "true"
   {{- else }}
   environment: dev
   build: alpha
-  publicIngress: false
+  publicIngress: "false"
   {{- end }}
 ```
 
@@ -101,7 +103,7 @@ labels:
 labels:
   environment: production
   build: stable
-  publicIngress: true
+  publicIngress: "true"
 ```
 
 No gap. This is how you'll see conditions written in almost every chart: `{{- if }}`, `{{- else }}`, `{{- end }}`, each indented to match the lines it controls. Some editors insert a matching dash on the other side when you type one; remove it, for the reason on [Trimming too much](go-templates-1.md#trimming-too-much).
@@ -115,15 +117,15 @@ labels:
   {{- if eq .Values.environment "production" }}
   environment: production
   build: stable
-  publicIngress: true
+  publicIngress: "true"
   {{- else if eq .Values.environment "staging" }}
   environment: staging
   build: beta
-  publicIngress: false
+  publicIngress: "false"
   {{- else }}
   environment: dev
   build: alpha
-  publicIngress: false
+  publicIngress: "false"
   {{- end }}
 ```
 
@@ -137,7 +139,7 @@ helm template my-release . --show-only templates/conditionals.yaml --set environ
 labels:
   environment: staging
   build: beta
-  publicIngress: false
+  publicIngress: "false"
 ```
 
 The branches are checked top to bottom, and only the first true one is rendered. You can add as many `else if` branches as you need; there's still only one `end`.
@@ -156,9 +158,14 @@ The branches are checked top to bottom, and only the first true one is rendered.
 
 Combine them with parentheses: `{{- if and (eq .Values.environment "production") .Values.ingress.enabled }}`.
 
-> **Comparing numbers from values.** Helm reads every number in the values as a decimal (a `float64`), and `gt`, `lt` and friends refuse to compare a decimal with a whole number: `gt .Values.replicaCount 1` fails with "incompatible types for comparison". Convert first with the `int` function: `gt (int .Values.replicaCount) 1`. That works whether the number came from `values.yaml` or from `--set`, which passes whole numbers as integers.
+> **Comparing numbers from values.** Helm reads every number in the values as a decimal (a `float64`), and `eq`, `gt`, `lt` and the others refuse to compare a decimal with a whole number: `gt .Values.replicaCount 1` fails with "incompatible types for comparison". Convert first with the `int` function: `gt (int .Values.replicaCount) 1`. That works whether the number came from `values.yaml` or from `--set`, which passes whole numbers as integers.
 
-A condition doesn't have to be a comparison. `{{- if .Values.something }}` is true unless the value is **empty**: `false`, `0`, an empty string, an empty list or map, or a key that isn't set at all. One catch: `.Values.ingress.enabled` only counts as unset if `ingress` itself exists. If `ingress` is missing too, rendering fails with a nil pointer error instead. That's how charts switch whole features on and off with a value like `ingress.enabled: true`, which [Conditionally Deploying Kubernetes Resources](conditionals.md) builds on.
+A condition doesn't have to be a comparison. `{{- if .Values.something }}` is true unless the value is **empty**: `false`, `0`, an empty string, an empty list or map, or a key that isn't set at all. That's how charts switch whole features on and off with a value like `ingress.enabled: true`, which [Conditionally Deploying Kubernetes Resources](conditionals.md) builds on.
+
+Two catches:
+
+- **The string `"false"` is true**, because it isn't empty. You get one from quotes in `values.yaml`, or from `--set-string`. Write `false` without quotes.
+- **A missing parent is an error.** `.Values.ingress.enabled` only counts as unset if `ingress` itself exists. If `ingress` is missing too, rendering fails with a nil pointer error instead.
 
 ### What the three pages covered
 
@@ -172,7 +179,7 @@ A condition doesn't have to be a comparison. `{{- if .Values.something }}` is tr
 | `a \| func` | pass `a` as the last argument of `func` | [Part 2](go-templates-2.md) |
 | `{{- if }}` … `{{- else if }}` … `{{- else }}` … `{{- end }}` | render lines only when a condition holds | this page |
 
-That's enough to start turning the NGINX chart from [Creating Our First Helm Chart](first-chart.md) into a real template. Go templates can do more, like loops with `range`, `with` (which changes what `.` means), variables and named templates. This course introduces them only where the NGINX chart needs one. The [next page](values-yaml.md) moves its hard-coded settings into `values.yaml`.
+That's enough to start turning the NGINX chart from [Creating Our First Helm Chart](first-chart.md) into a real template. Go templates can do more, like loops with `range`, `with` (which changes what `.` means), variables and named templates. Part 5 covers those, starting with [Template Functions and Pipelines](../template-deep-dive/template-functions-pipelines.md). The [next page](values-yaml.md) moves its hard-coded settings into `values.yaml`.
 
 ---
 

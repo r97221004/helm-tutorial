@@ -254,13 +254,13 @@ metadata:
   name: my-release-templating-deep-dive-svc-0
   labels:
     app: templating-deep-dive
-    release: my-release
+    release: "my-release"
     chart: templating-deep-dive-0.1.0
 spec:
   type: ClusterIP
   selector:
     app: templating-deep-dive
-    release: my-release
+    release: "my-release"
   ports:
     - protocol: TCP
       port: 80
@@ -273,13 +273,13 @@ metadata:
   name: my-release-templating-deep-dive-svc-1
   labels:
     app: templating-deep-dive
-    release: my-release
+    release: "my-release"
     chart: templating-deep-dive-0.1.0
 spec:
   type: NodePort
   selector:
     app: templating-deep-dive
-    release: my-release
+    release: "my-release"
   ports:
     - protocol: TCP
       port: 80

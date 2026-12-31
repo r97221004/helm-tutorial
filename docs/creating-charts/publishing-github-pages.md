@@ -16,6 +16,16 @@ https://<your-user>.github.io/helm-charts/
 
 You'll need a GitHub account. Wherever this page says `<your-user>`, use your GitHub username.
 
+> **No `nginx-0.4.0.tgz` yet?** Copy the finished chart and package it, instead of redoing the earlier pages. This overwrites a chart that's already in `~/charts/nginx`:
+>
+> ```bash
+> mkdir -p ~/charts
+> cp -r ~/helm-tutorial/examples/creating-charts/conditionals/nginx ~/charts/
+> helm package ~/charts/nginx -d ~/charts
+> ```
+>
+> The copy comes from your clone of this repository. No `~/helm-tutorial` either? Run `git clone https://github.com/r97221004/helm-tutorial.git ~/helm-tutorial` first.
+
 ### Create the repository
 
 On GitHub, create a new repository:
@@ -35,7 +45,9 @@ In the new repository, open **Settings → Pages**, and under **Build and deploy
 - **Source**: Deploy from a branch
 - **Branch**: `main`, folder `/ (root)`
 
-Click **Save**. GitHub starts a workflow called *pages build and deployment*; you can watch it under the **Actions** tab. When it finishes, usually in under a minute, the Pages settings show the site's address:
+Click **Save**. (Ignore the **Visibility** section below it, with its *Start free for 30 days* button: that's a paid GitHub Enterprise feature for private sites. Pages is free for a public repository.)
+
+GitHub starts a workflow called *pages build and deployment*; you can watch it under the **Actions** tab. When it finishes, usually in under a minute, the Pages settings show the site's address:
 
 ```text
 https://<your-user>.github.io/helm-charts/
@@ -53,7 +65,14 @@ git clone git@github.com:<your-user>/helm-charts.git
 cd helm-charts
 ```
 
-Don't clone it inside another Git repository, like `~/helm-tutorial`. A repository inside a repository confuses Git: the outer one sees the inner one as a strange untracked folder. Keep them side by side.
+You now have two folders with similar names:
+
+| Folder | What's in it |
+|--------|--------------|
+| `~/charts` | the charts you write, plus the `.tgz` you built on the previous page |
+| `~/helm-charts` | what you publish: the `.tgz` of every published version, and `index.yaml` |
+
+Don't clone `helm-charts` inside another Git repository, like `~/helm-tutorial`. A repository inside a repository confuses Git: the outer one sees the inner one as a strange untracked folder. Keep them side by side.
 
 The SSH URL needs an SSH key added to your GitHub account. Cloning over HTTPS works too, but pushing then needs a personal access token instead of a password; `gh auth login` from the [GitHub CLI](https://cli.github.com/) sets either up for you.
 
@@ -95,7 +114,7 @@ generated: "…"
 |-------|---------------|
 | `urls` | where to download the package. `nginx-0.4.0.tgz` is relative, so Helm looks for it next to `index.yaml`. Pass `--url https://<your-user>.github.io/helm-charts` to write full URLs instead. |
 | `digest` | the package's SHA-256 checksum, so anyone can check that the file they downloaded is the one that was indexed |
-| `created` | when the entry was generated |
+| `created` | when the entry was generated. Every `helm repo index .` rewrites it for all versions, old ones included; that doesn't affect installs. |
 
 This is the same file `helm repo add` downloads into its cache, and that `helm search repo` reads.
 
@@ -109,11 +128,10 @@ git commit -m "Publish nginx chart 0.4.0"
 git push
 ```
 
-The push starts the Pages workflow again. When it's done, check that both files are served:
+The push starts the Pages workflow again. When it's done, check that the index is served:
 
 ```bash
 curl -s https://<your-user>.github.io/helm-charts/index.yaml | head -5
-curl -sI https://<your-user>.github.io/helm-charts/nginx-0.4.0.tgz | head -1
 ```
 
 ```text
@@ -122,6 +140,15 @@ entries:
   nginx:
   - apiVersion: v2
     appVersion: 1.27.0
+```
+
+And the package, asking only for its status:
+
+```bash
+curl -sI https://<your-user>.github.io/helm-charts/nginx-0.4.0.tgz | head -1
+```
+
+```text
 HTTP/2 200
 ```
 
@@ -129,17 +156,51 @@ If you get a 404, the workflow may still be running; wait a minute and try again
 
 ### Publishing the next version
 
-Every new chart version repeats the same three steps:
+Say you've changed the chart and want to publish it as 0.5.0. (Nothing to run now: the next page installs 0.4.0.)
+
+**First, bump `version` in `Chart.yaml` to `0.5.0`.** Forget it, and `helm package` overwrites the published `nginx-0.4.0.tgz` without a warning.
+
+Then package the chart. `-d` (`--destination`) writes the package straight into the repository folder, so there's no `cp` this time:
 
 ```bash
-helm package ~/charts/nginx -d ~/helm-charts   # writes nginx-<new version>.tgz here
-cd ~/helm-charts && helm repo index .          # re-lists every .tgz in the folder
-git add . && git commit -m "Publish nginx chart <new version>" && git push
+helm package ~/charts/nginx -d ~/helm-charts
 ```
+
+Next, rebuild the index, which lists every `.tgz` in the folder again. Skip this, and 0.5.0 is online but Helm can't find it, because Helm only reads `index.yaml`:
+
+```bash
+cd ~/helm-charts
+helm repo index .
+```
+
+Before publishing, check what changed:
+
+```bash
+git status --short
+```
+
+```text
+ M index.yaml
+?? nginx-0.5.0.tgz
+```
+
+A changed index and one new package: that's what you want. `nginx-0.4.0.tgz` isn't listed because it didn't change. If you see ` M nginx-0.4.0.tgz`, you forgot the bump. Restore the file with `git restore nginx-0.4.0.tgz`, bump the version, and package and index again.
+
+Once it looks right, publish it:
+
+```bash
+git add index.yaml nginx-0.5.0.tgz
+git commit -m "Publish nginx chart 0.5.0"
+git push
+```
+
+Name the files instead of using `git add .`: this repository is public, and a stray file would be too.
+
+Three things to remember with every new version:
 
 - **Give the cache a few minutes.** GitHub Pages serves files through a content delivery network, and its servers may keep handing out the previous copy of a file for up to 10 minutes. Right after a push, `helm repo update` can still fetch the old `index.yaml`, and the new version seems missing. Wait for the workflow to finish, and if the version still doesn't show up, wait a few more minutes and update again.
 - **Keep the old packages.** `helm repo index .` lists only the `.tgz` files it finds. Delete `nginx-0.4.0.tgz` and that version disappears from the index, breaking every `helm install --version 0.4.0` and every release that pinned it.
-- **Never overwrite a version.** The new package needs a new `version` in `Chart.yaml`, as [Packaging](packaging.md#the-version-is-in-the-file-name) explained. Overwrite a published file and two people installing "0.4.0" can get different charts, depending on when they downloaded it; the `digest` in their cached indexes no longer matches the file either.
+- **Never overwrite a version.** This is why the bump comes first, as [Packaging](packaging.md#the-version-is-in-the-file-name) explained. Overwrite a published file and two people installing "0.4.0" can get different charts, depending on when they downloaded it; the `digest` in their cached indexes no longer matches the file either.
 
 ### Beyond a hand-made repository
 
