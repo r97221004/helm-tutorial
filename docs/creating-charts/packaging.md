@@ -6,14 +6,32 @@
 
 The NGINX chart is finished for now: version 0.4.0, from [Conditionally Deploying Kubernetes Resources](conditionals.md). So far you've always installed it from its folder, `./nginx`. To share it, you need what every public chart you've installed is: a **package**, one archive with a version in its name. This page builds one; the [next page](publishing-github-pages.md) publishes it.
 
+> **No `~/charts/nginx` yet?** Start from version 0.4.0, the finished chart from [Conditionally Deploying Kubernetes Resources](conditionals.md), instead of redoing the earlier pages. This overwrites a chart that's already there:
+>
+> ```bash
+> mkdir -p ~/charts
+> cp -r ~/helm-tutorial/examples/creating-charts/conditionals/nginx ~/charts/
+> ```
+>
+> The copy comes from your clone of this repository. No `~/helm-tutorial` either? Run `git clone https://github.com/r97221004/helm-tutorial.git ~/helm-tutorial` first.
+
 ### Check the chart first
 
 A package is a snapshot of the folder, mistakes included. Give the chart a last check the way [Creating Our First Helm Chart](first-chart.md) did, rendering it, and installing it if you've changed anything since the last page. At the very least, lint it:
 
 ```bash
 cd ~/charts
-helm lint ./nginx      # no errors; the icon [INFO] is fine
+helm lint ./nginx
 ```
+
+```text
+==> Linting ./nginx
+[INFO] Chart.yaml: icon is recommended
+
+1 chart(s) linted, 0 chart(s) failed
+```
+
+`0 chart(s) failed` means it passed. The `[INFO]` line only suggests an icon for sites like Artifact Hub to show, and you can ignore it. Fix any `[ERROR]` before you package.
 
 ### helm package
 

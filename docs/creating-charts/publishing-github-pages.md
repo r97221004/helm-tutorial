@@ -16,6 +16,16 @@ https://<your-user>.github.io/helm-charts/
 
 You'll need a GitHub account. Wherever this page says `<your-user>`, use your GitHub username.
 
+> **No `nginx-0.4.0.tgz` yet?** Copy the finished chart and package it, instead of redoing the earlier pages. This overwrites a chart that's already in `~/charts/nginx`:
+>
+> ```bash
+> mkdir -p ~/charts
+> cp -r ~/helm-tutorial/examples/creating-charts/conditionals/nginx ~/charts/
+> helm package ~/charts/nginx -d ~/charts
+> ```
+>
+> The copy comes from your clone of this repository. No `~/helm-tutorial` either? Run `git clone https://github.com/r97221004/helm-tutorial.git ~/helm-tutorial` first.
+
 ### Create the repository
 
 On GitHub, create a new repository:

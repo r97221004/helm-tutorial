@@ -8,6 +8,15 @@ Every install of the NGINX chart from [Using Release and Chart Information](buil
 
 Edit the chart in `~/charts/nginx`. The finished version is in [`examples/creating-charts/conditionals/nginx/`](../../examples/creating-charts/conditionals/nginx/).
 
+> **No `~/charts/nginx` yet?** Start from version 0.3.0, the finished chart from [Using Release and Chart Information](built-in-objects.md), instead of redoing the earlier pages. This overwrites a chart that's already there:
+>
+> ```bash
+> mkdir -p ~/charts
+> cp -r ~/helm-tutorial/examples/creating-charts/built-in-objects/nginx ~/charts/
+> ```
+>
+> The copy comes from your clone of this repository. No `~/helm-tutorial` either? Run `git clone https://github.com/r97221004/helm-tutorial.git ~/helm-tutorial` first.
+
 ### A value to switch it
 
 Add `enabled` to the `service` block in `values.yaml`, defaulting to `true` so the chart behaves as before:

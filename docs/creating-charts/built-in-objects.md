@@ -8,6 +8,15 @@ The NGINX chart from [Adding Values to values.yaml](values-yaml.md) is configura
 
 Edit the chart in `~/charts/nginx`. The finished version is in [`examples/creating-charts/built-in-objects/nginx/`](../../examples/creating-charts/built-in-objects/nginx/).
 
+> **No `~/charts/nginx` yet?** Start from version 0.2.0, the finished chart from [Adding Values to values.yaml](values-yaml.md), instead of redoing the earlier pages. This overwrites a chart that's already there:
+>
+> ```bash
+> mkdir -p ~/charts
+> cp -r ~/helm-tutorial/examples/creating-charts/values-yaml/nginx ~/charts/
+> ```
+>
+> The copy comes from your clone of this repository. No `~/helm-tutorial` either? Run `git clone https://github.com/r97221004/helm-tutorial.git ~/helm-tutorial` first.
+
 ### The problem: one install per namespace
 
 Install the chart as it is now, then try a second release of it:

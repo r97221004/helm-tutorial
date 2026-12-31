@@ -15,6 +15,15 @@ The NGINX chart from [Creating Our First Helm Chart](first-chart.md) is plain YA
 
 Edit the chart in `~/charts/nginx`. The finished version is in [`examples/creating-charts/values-yaml/nginx/`](../../examples/creating-charts/values-yaml/nginx/).
 
+> **No `~/charts/nginx` yet?** Start from version 0.1.0, the finished chart from [Creating Our First Helm Chart](first-chart.md), instead of redoing the earlier pages. This overwrites a chart that's already there:
+>
+> ```bash
+> mkdir -p ~/charts
+> cp -r ~/helm-tutorial/examples/creating-charts/first-chart/nginx ~/charts/
+> ```
+>
+> The copy comes from your clone of this repository. No `~/helm-tutorial` either? Run `git clone https://github.com/r97221004/helm-tutorial.git ~/helm-tutorial` first.
+
 ### Document every value
 
 `values.yaml` is the chart's interface: it's the first file anyone reads to find out what they can change, so every value gets a comment. This chart uses the `## @param <name> <description>` format you saw in the WordPress chart's `values.yaml` in [Part 3](../helm-fundamentals/exploring-configuration.md). It's Bitnami's convention, and their [readme-generator-for-helm](https://github.com/bitnami/readme-generator-for-helm) can turn these comments into the parameter table of a README. Plain comments are fine too; what matters is that every value has one, starting with the value's name, as Helm's [best practices](https://helm.sh/docs/chart_best_practices/values/#document-valuesyaml) recommend.
