@@ -17,7 +17,7 @@ mkdir -p ~/charts/nginx/templates
 cd ~/charts
 ```
 
-The folder name is up to you; `nginx-chart` would work just as well. What makes a folder a chart is what's inside it.
+The convention is to name the folder after the chart, as here. Helm doesn't insist, and `nginx-chart` would work too: what makes a folder a chart is what's inside it.
 
 Create each file below with any editor on the VM, like `nano` or `vim`. Typing them is the best way to learn the layout, but if you'd rather copy them, use the clone of this repository from [Setting Values via Files](../helm-fundamentals/values-files.md#start-clean):
 
@@ -128,7 +128,7 @@ Neither file uses any template syntax. That's allowed: Helm renders them, finds 
 .git/
 ```
 
-`.env` is a local settings file that may hold secrets, `.DS_Store` is a file macOS's Finder leaves in every folder it opens, and `.git/` matters if the chart lives in its own Git repository. None of them belong in a package someone else installs.
+`.env` is a local settings file that may hold secrets, `.DS_Store` is a file macOS's Finder leaves in every folder it opens, and `.git/` matters if the chart lives in its own Git repository. None of them belong in a package someone else installs. [Packaging Our Helm Chart](packaging.md#helmignore-at-work) puts it to the test.
 
 ### Render it with `helm template`
 
@@ -182,6 +182,19 @@ helm lint ./nginx
 ```
 
 `[INFO]` is only a suggestion: an `icon` URL is shown on sites like Artifact Hub, and a chart you don't publish doesn't need one. A `[WARNING]` is worth fixing, and an `[ERROR]`, like a missing `Chart.yaml` or a template that isn't valid YAML, fails the lint. Run `helm lint` after every change; it's also what a CI pipeline should run on every chart.
+
+What `helm lint` doesn't know is Kubernetes. Misspell `replicas` as `replcas`, or give the selector a label the Pods don't have, and the lint still passes. To catch those before installing, let the API server check the rendered objects without creating them:
+
+```bash
+helm template ./nginx | kubectl apply --dry-run=server -f -
+```
+
+```text
+service/nginx-svc created (server dry run)
+deployment.apps/nginx created (server dry run)
+```
+
+Despite the word `created`, nothing was. A mistake would show up here as an error naming the field.
 
 ### Install it
 
@@ -243,7 +256,7 @@ Uninstall the release. The chart has no PersistentVolumeClaims, so [nothing is l
 
 ```bash
 helm uninstall my-nginx
-kubectl get pods,svc      # only service/kubernetes remains
+kubectl get pods,svc      # after a few seconds, only service/kubernetes remains
 ```
 
 Keep `~/charts/nginx`: the next pages build on it.
