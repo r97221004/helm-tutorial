@@ -45,10 +45,11 @@ The fix is to write each repeated piece **once**, in a named template, and inser
 
 ### Setting up
 
-You'll work in the sandbox chart from the previous page, `~/charts/templating-deep-dive`. Copy the NGINX Deployment into it:
+You'll work in the sandbox chart from the previous page, `~/charts/templating-deep-dive`. Remove the previous page's experiments and copy in the NGINX Deployment:
 
 ```bash
 cd ~/charts/templating-deep-dive
+rm templates/sandbox.yaml
 cp ../nginx/templates/deployment.yaml templates/
 ```
 
@@ -73,10 +74,10 @@ containerPorts:
 
 The `service` block isn't needed: the Deployment doesn't read it. Finally, create an empty `templates/_helpers.tpl`. That's where the named templates go.
 
-`sandbox.yaml` from the previous page still renders, so limit the output to the Deployment with `--show-only`:
+Render the chart:
 
 ```bash
-helm template my-release . --show-only templates/deployment.yaml
+helm template my-release .
 ```
 
 The output is the Deployment with `templating-deep-dive` as the chart name, and an image of `nginx:0.1.0`: the empty tag falls back to the sandbox's `appVersion`. That's fine for a chart that's only rendered. The finished files are in [`examples/template-deep-dive/named-templates/templating-deep-dive/`](../../examples/template-deep-dive/named-templates/templating-deep-dive/).
@@ -149,6 +150,14 @@ templating-deep-dive/templates/_helpers.tpl:…
 Helm 4 lays an error like this out as a trace, outermost first. Each step shows a file and line, what was running there, and what went wrong. Here the first step is the `include` in `deployment.yaml`. The second is inside the `fullname` template, where reading `.Release.Name` failed. Read the last line for the cause and the steps above it for how the render got there. Line and column numbers are left out here as `…`.
 
 Inside the template, `.` is now `.Values`, so `.Release.Name` means `.Values.Release.Name`. There's no `Release` in the values, so there's nothing to read `Name` from. A template can only see what it's given. Change the argument back to `.`.
+
+A misspelled template name stops the render too, unlike a misspelled value, which [prints nothing](../creating-charts/values-yaml.md#when-a-key-is-misspelled). With `include "templating-deep-dive.fulname" .`, the last line is:
+
+```text
+template: no template "templating-deep-dive.fulname" associated with template "gotpl"
+```
+
+`gotpl` is only Helm's internal name for the whole set of templates. Compare the name in quotes with the one in `define`.
 
 You'll pass something other than `.` on purpose later, when the dot changes inside `range` and `with` blocks. [Understanding the Dot](dot-variable.md) covers that. For now, always pass `.`.
 
@@ -268,6 +277,8 @@ chart: {{ .Chart.Name }}-{{ .Chart.Version }}
 
 A template can include another, so the selector labels are still written only once. Use `labels` for the Deployment's own labels and the Pod template, and keep `selectorLabels` for `matchLabels`. The Pods carry every selector label plus `chart`, and the selector still matches them. This is the same split `helm create` makes, with `<chart>.labels` and `<chart>.selectorLabels`.
 
+One case this simple version doesn't handle: a chart version may contain a `+`, like `0.1.0+build.5`, and a label's value may not. `helm create` replaces it, with `| replace "+" "_"`. Do the same if your versions use one.
+
 > **A version label in the Pod template restarts Pods.** Any change to the Pod template, including its labels, makes the Deployment roll out new Pods. With `chart` in the Pod template, every chart version bump replaces all Pods, even when nothing else changed. `helm create` accepts that trade-off, so the version is visible on each Pod. If you'd rather not restart, use `labels` only for the Deployment's own `metadata.labels`, and `selectorLabels` for the Pod template.
 
 ### The whole chart
@@ -317,7 +328,7 @@ spec:
 ```
 
 ```bash
-helm template my-release . --show-only templates/deployment.yaml
+helm template my-release .
 ```
 
 ```text

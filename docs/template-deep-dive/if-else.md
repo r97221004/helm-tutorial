@@ -120,7 +120,6 @@ helm template my-release . --set service.enabled=false | grep '^# Source:'
 
 ```text
 # Source: templating-deep-dive/templates/deployment.yaml
-# Source: templating-deep-dive/templates/sandbox.yaml
 ```
 
 There's no `service.yaml` line, so the Service is gone. In the Deployment, the container has lost its `ports`:
