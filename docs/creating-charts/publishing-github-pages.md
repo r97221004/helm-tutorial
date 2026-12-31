@@ -105,7 +105,7 @@ generated: "…"
 |-------|---------------|
 | `urls` | where to download the package. `nginx-0.4.0.tgz` is relative, so Helm looks for it next to `index.yaml`. Pass `--url https://<your-user>.github.io/helm-charts` to write full URLs instead. |
 | `digest` | the package's SHA-256 checksum, so anyone can check that the file they downloaded is the one that was indexed |
-| `created` | when the entry was generated |
+| `created` | when the entry was generated. Every `helm repo index .` rewrites it for all versions, old ones included; that doesn't affect installs. |
 
 This is the same file `helm repo add` downloads into its cache, and that `helm search repo` reads.
 
@@ -119,11 +119,10 @@ git commit -m "Publish nginx chart 0.4.0"
 git push
 ```
 
-The push starts the Pages workflow again. When it's done, check that both files are served:
+The push starts the Pages workflow again. When it's done, check that the index is served:
 
 ```bash
 curl -s https://<your-user>.github.io/helm-charts/index.yaml | head -5
-curl -sI https://<your-user>.github.io/helm-charts/nginx-0.4.0.tgz | head -1
 ```
 
 ```text
@@ -132,6 +131,15 @@ entries:
   nginx:
   - apiVersion: v2
     appVersion: 1.27.0
+```
+
+And the package, asking only for its status:
+
+```bash
+curl -sI https://<your-user>.github.io/helm-charts/nginx-0.4.0.tgz | head -1
+```
+
+```text
 HTTP/2 200
 ```
 
@@ -139,17 +147,39 @@ If you get a 404, the workflow may still be running; wait a minute and try again
 
 ### Publishing the next version
 
-Every new chart version repeats the same three steps:
+Say you've changed the chart and want to publish it as 0.5.0. (Nothing to run now: the next page installs 0.4.0.)
+
+**First, bump `version` in `Chart.yaml` to `0.5.0`.** Forget it, and `helm package` overwrites the published `nginx-0.4.0.tgz` without a warning. Then package, index, and check what changed:
 
 ```bash
-helm package ~/charts/nginx -d ~/helm-charts   # writes nginx-<new version>.tgz here
-cd ~/helm-charts && helm repo index .          # re-lists every .tgz in the folder
-git add . && git commit -m "Publish nginx chart <new version>" && git push
+helm package ~/charts/nginx -d ~/helm-charts   # writes nginx-0.5.0.tgz here
+cd ~/helm-charts
+helm repo index .                              # re-lists every .tgz in the folder
+git status --short
 ```
+
+```text
+ M index.yaml
+?? nginx-0.5.0.tgz
+```
+
+A changed index and one new package: that's what you want. If you see ` M nginx-0.4.0.tgz` instead, you forgot the bump. Restore the file with `git restore nginx-0.4.0.tgz`, bump the version, and run the commands again.
+
+Once it looks right, publish it:
+
+```bash
+git add index.yaml nginx-0.5.0.tgz
+git commit -m "Publish nginx chart 0.5.0"
+git push
+```
+
+Name the files instead of using `git add .`: this repository is public, and a stray file would be too.
+
+Three things to remember with every new version:
 
 - **Give the cache a few minutes.** GitHub Pages serves files through a content delivery network, and its servers may keep handing out the previous copy of a file for up to 10 minutes. Right after a push, `helm repo update` can still fetch the old `index.yaml`, and the new version seems missing. Wait for the workflow to finish, and if the version still doesn't show up, wait a few more minutes and update again.
 - **Keep the old packages.** `helm repo index .` lists only the `.tgz` files it finds. Delete `nginx-0.4.0.tgz` and that version disappears from the index, breaking every `helm install --version 0.4.0` and every release that pinned it.
-- **Never overwrite a version.** The new package needs a new `version` in `Chart.yaml`, as [Packaging](packaging.md#the-version-is-in-the-file-name) explained. Overwrite a published file and two people installing "0.4.0" can get different charts, depending on when they downloaded it; the `digest` in their cached indexes no longer matches the file either.
+- **Never overwrite a version.** This is why the bump comes first, as [Packaging](packaging.md#the-version-is-in-the-file-name) explained. Overwrite a published file and two people installing "0.4.0" can get different charts, depending on when they downloaded it; the `digest` in their cached indexes no longer matches the file either.
 
 ### Beyond a hand-made repository
 
