@@ -113,7 +113,9 @@ test: I am a string
 ```
 
 - **`# …`** is ordinary text to the template engine, so it's copied into the output. Use it for comments that help someone reading the rendered YAML.
-- **`{{/* … */}}`** is a template comment. The engine drops it, so it never reaches the cluster. Use it to explain the template itself.
+- **`{{/* … */}}`** is a template comment. The engine drops it, so it never reaches the cluster. Use it to explain the template itself. Leave no space between the braces and the comment marks: `{{ /* … */ }}` is a parse error.
+
+> **`#` doesn't switch off an action.** The engine knows nothing about YAML comments, so it still runs the `{{ }}` in `# test: {{ .Values.test }}`, and if that action fails, so does the render. To disable a template line, wrap all of it in a template comment: `{{/* test: {{ .Values.test }} */}}`.
 
 But look at the output: the template comment is gone, and the line it was on is still there, now empty.
 
@@ -183,7 +185,7 @@ labels:
 
 Here's what happened at `labels:`. `{{-` removed the newline after `labels:` and the two spaces before the comment, so the comment now sits at the end of the `labels:` line. Then the comment itself vanished. The newline and indentation **after** it are untouched, so `app:` starts on the next line, correctly indented. That's why the leading dash is the one you'll see most: it pulls a line that should produce nothing up onto the previous line, where it disappears.
 
-> **The space after the dash is required.** Write `{{- .Values.test }}`, not `{{-.Values.test }}`. Without the space, the dash is read as part of what follows, a minus sign, and rendering fails with a parse error. The same goes for `-}}`: put a space before the dash.
+> **The space after the dash is required.** Write `{{- .Values.test }}`, not `{{-.Values.test }}`. Without the space, the dash is read as part of what follows, a minus sign, and rendering fails with a parse error. The same goes for `-}}`: put a space before the dash. That includes comments: `{{/*` has no space, but `{{- /*` needs one.
 
 ### Trimming too much
 
@@ -220,7 +222,7 @@ labels:app: my-release
 
 The trailing `-}}` also ate the newline and indentation before `app:`, gluing it onto `labels:`. The `chart:` line below it is now indented under a plain value, which YAML can't make sense of.
 
-An error is the lucky case. On its own, `labels:app: my-release` is valid YAML: a key named `labels:app`. When a glued line happens to parse, there's no error at all, and an object with a missing or misplaced field goes straight to the cluster.
+An error is the lucky case. On its own, `labels:app: my-release` is valid YAML: a key named `labels:app`. When a glued line happens to parse, `helm template` shows no error at all. On install, the API server rejects a field it doesn't know, but not where any key is allowed, like `annotations` or a ConfigMap's `data`. There, the mistake goes in unnoticed.
 
 YAML cares about every space, so whitespace control is something you'll do in nearly every template. Two habits help:
 
