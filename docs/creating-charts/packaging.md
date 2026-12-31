@@ -64,6 +64,8 @@ rm nginx/.env nginx/NOTES-FOR-ME.md
 helm package ./nginx
 ```
 
+> **Package from outside the chart folder**, as above. If you run `helm package .` inside `nginx/`, the `.tgz` lands in the chart folder, and the next `helm package` puts the old package inside the new one. If you prefer to work in there, add `*.tgz` to `.helmignore`.
+
 ### The version is in the file name
 
 Bump `version` in `Chart.yaml` to `0.4.1` and package again:
@@ -118,14 +120,34 @@ Keep `nginx-0.4.0.tgz`: the next page publishes it.
 
 ### Signing a package
 
-Anyone can build a `.tgz` called `nginx-0.4.0.tgz`. To let users check that a package really came from you and wasn't changed, Helm can sign it with a GPG key. Helm only reads keys in GnuPG's older keyring format, which GnuPG 2.1 and later no longer write by default, so export your secret key to that format first:
+**Optional: nothing later in this course needs it.** It's worth setting up once you publish charts other teams depend on.
+
+Anyone can build a `.tgz` called `nginx-0.4.0.tgz`. To let users check that a package really came from you and wasn't changed, Helm can sign it with a GPG key. Helm only reads keys in GnuPG's older keyring format, which GnuPG 2.1 and later no longer write by default, so export the key you sign with first:
 
 ```bash
-gpg --export-secret-keys > ~/.gnupg/secring.gpg
-helm package ./nginx --sign --key 'you@example.com' --keyring ~/.gnupg/secring.gpg
+(umask 077; gpg --export-secret-keys 'you@example.com' > ~/helm-signing-key.gpg)
+helm package ./nginx --sign --key 'you@example.com' --keyring ~/helm-signing-key.gpg
+rm ~/helm-signing-key.gpg
 ```
 
-This writes a second file, `nginx-0.4.0.tgz.prov`, the **provenance file**, holding the package's checksum and your signature. Users check it with `helm verify nginx-0.4.0.tgz`, or `helm install --verify`. That's what the **Signed** badge on [Artifact Hub](../helm-fundamentals/artifact-hub.md) means. You don't need it for this course; it's worth setting up once you publish charts other teams depend on, following Helm's [provenance guide](https://helm.sh/docs/topics/provenance/).
+> **That file is your private key.** Anyone who gets it, and its passphrase if it has one, can sign as you. `umask 077` makes it readable only by you, naming the key keeps your other keys out of it, and the last line deletes it once the package is signed.
+
+`helm package --sign` writes a second file, `nginx-0.4.0.tgz.prov`, the **provenance file**, holding the package's checksum and your signature. To check it, users need your **public** key, in the same older format:
+
+```bash
+gpg --export 'you@example.com' > ~/helm-public-key.gpg
+helm verify nginx-0.4.0.tgz --keyring ~/helm-public-key.gpg
+```
+
+```text
+Signed by: Your Name <you@example.com>
+Using Key With Fingerprint: …
+Chart Hash Verified: sha256:…
+```
+
+> **Get the public key from somewhere other than the chart repository**, such as the author's website or GitHub profile, and compare the fingerprint. Someone who can replace the package could replace a key stored next to it too, and the check would still pass.
+
+`helm install --verify` does the same check before installing, with the same `--keyring`. That's what the **Signed** badge on [Artifact Hub](../helm-fundamentals/artifact-hub.md) means. Helm's [provenance guide](https://helm.sh/docs/topics/provenance/) has the details.
 
 > **Keep packages out of Git.** A `.tgz` is a build artifact, generated from the chart folder whenever you need it, like a compiled binary. Commit the folder, not the package; this repository's `.gitignore` ignores `*.tgz` for that reason. A chart repository, like the one on the next page, is the exception: serving packages is its whole job.
 
