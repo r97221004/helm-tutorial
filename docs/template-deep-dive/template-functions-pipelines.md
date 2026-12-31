@@ -12,23 +12,15 @@ Part 4 ended with a [working, published chart](../creating-charts/recap.md). Par
 
 ### A new sandbox chart
 
-As in the [Go template introduction](../creating-charts/go-templates-1.md), you'll experiment in a chart that's only ever rendered, never installed. Start from a copy of the old sandbox:
+As in the [Go template introduction](../creating-charts/go-templates-1.md), you'll experiment in a chart that's only ever rendered, never installed. Create it next to the others, with an empty `values.yaml` and an empty template:
 
 ```bash
-cd ~/charts
-cp -r intro-go-templating templating-deep-dive
-cd templating-deep-dive
-rm templates/conditionals.yaml
+mkdir -p ~/charts/templating-deep-dive/templates
+cd ~/charts/templating-deep-dive
+touch values.yaml templates/sandbox.yaml
 ```
 
-Then replace `templates/sandbox.yaml` with an empty file. That leaves the `values.yaml` from before:
-
-```yaml
-test: I am a string
-environment: production
-```
-
-Rename the chart in `Chart.yaml`:
+Add a `Chart.yaml`:
 
 ```yaml
 apiVersion: v2

@@ -52,7 +52,7 @@ cd ~/charts/templating-deep-dive
 cp ../nginx/templates/deployment.yaml templates/
 ```
 
-The Deployment reads three values the sandbox doesn't have. The old `test` and `environment` values aren't used any more, so replace `values.yaml` with the matching blocks from the NGINX chart:
+The Deployment reads values the sandbox doesn't have yet. Fill the empty `values.yaml` with the matching blocks from the NGINX chart:
 
 ```yaml
 ## @param replicaCount Number of NGINX replicas to deploy
