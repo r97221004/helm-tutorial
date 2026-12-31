@@ -1,6 +1,6 @@
 # Recap: Building, Packaging, and Publishing Helm Charts
 
-> Starting a chart and publishing it are quick, one-time steps. Most of a chart's life is the loop in between: change the templates, render, lint, test, and ship a new version.
+> You start a chart and set up its repository once. The rest of a chart's life is a loop: change the templates, render, lint and test, then package and publish the result as a new version.
 
 ---
 
@@ -63,7 +63,9 @@ flowchart LR
     style dev fill:#94A3B81A,stroke:#94A3B8
 ```
 
-The left and right ends happen rarely. You start a chart once, and once it's published, installing it is the users' part. The loop in the middle, the orange boxes, is where the work is: every new feature or fix goes through templates, rendering, linting and testing, until the result is right, and leaves the loop as a new chart version.
+The left end happens once: you start a chart, by hand or with `helm create`. The loop in the middle, the orange boxes, is where most of the work is: every new feature or fix goes through templates, rendering, linting and testing until the result is right.
+
+The right end happens once per version. When a change is ready, you bump the version, package the chart and publish it. Only setting up the GitHub Pages repository was a one-time job. Installing is then the users' part.
 
 ### Each step, and where it was covered
 
@@ -82,31 +84,35 @@ How the chart itself grew, version by version, is in the table at the end of [Co
 
 ### A release checklist
 
-Every time the chart leaves the loop, the same steps come in the same order. For the NGINX chart and the `helm-charts` repository:
+Once a change works and is ready to leave the loop, bump the version, then check the chart one last time exactly as you'll publish it. For the NGINX chart and the `helm-charts` repository:
 
 1. **Bump `version`** in `Chart.yaml`, and `appVersion` too if the app changed. A published version is never reused.
 2. **Lint and render:** `helm lint ./nginx`, then read `helm template` for the parts you changed.
 3. **Install and test** in a real cluster: `helm install`, or `helm upgrade` an existing release, then `helm test` if the chart has tests.
 4. **Package** into the repository folder, from `~/charts`: `helm package ./nginx -d ~/helm-charts`.
-5. **Re-index and push:** `cd ~/helm-charts`, `helm repo index .`, then commit and push. Keep every old package.
-6. **Check it as a user:** `helm repo update`, then `helm search repo <name>/nginx --versions` shows the new version, after a few minutes of CDN cache at most.
+5. **Re-index:** `cd ~/helm-charts`, then `helm repo index .`. Keep every old package.
+6. **Check what changed:** `git status --short` should show a modified `index.yaml` and one new package. A *modified* package means you [forgot the bump](publishing-github-pages.md#publishing-the-next-version).
+7. **Commit and push** those two files, by name rather than with `git add .`: the repository is public.
+8. **Check it as a user:** `helm repo update`, then `helm search repo <name>/nginx --versions` lists the new version. The old index can stay cached for up to 10 minutes after the push.
 
-In a team, a CI pipeline runs steps 2 to 5 on every merge, so a chart change gets the same review and checks as any other code.
+In a team, whoever changes the chart bumps the version in the same pull request, and a CI pipeline runs steps 2 to 7 on every merge, so a chart change gets the same review and checks as any other code.
 
 ### What comes next
 
 The NGINX chart covers the core of chart development, but real charts use more:
 
-| Topic | What it adds | Where you've seen it |
-|-------|--------------|---------------------|
-| Named templates | define a snippet once, `include` it everywhere | the `fullname` and `labels` helpers on [Helm CLI](helm-create.md#whats-new) |
-| `range` and `with` | loops over lists and maps, and blocks that change `.` | `with` in the `helm create` deployment |
-| Dependencies | reuse a database or cache chart instead of writing it | `mariadb` in WordPress, on [Why Create Our Own Charts?](why-own-charts.md#6-reusing-existing-charts) |
-| Chart tests | check a release really works after install | `test-connection.yaml` from `helm create` |
-| Values schema | reject wrong values before rendering | [Chart Structure](chart-structure.md#valuesyaml-and-valuesschemajson) |
-| Hooks | run Jobs before or after install and upgrade, like migrations | [Why Create Our Own Charts?](why-own-charts.md#3-full-control-over-every-resource) |
+| Topic | What it adds | Where you've seen it | Learn it on |
+|-------|--------------|----------------------|-------------|
+| Named templates | define a snippet once, `include` it everywhere | the `fullname` and `labels` helpers on [Helm CLI](helm-create.md#whats-new) | [Named Templates](../template-deep-dive/named-templates.md) |
+| `range` | loops over lists and maps | `NOTES.txt` from `helm create` | [Lists](../template-deep-dive/range-lists.md), [Dictionaries](../template-deep-dive/range-dictionaries.md) |
+| `with` | a block that changes `.` and is skipped when the value is empty | `deployment.yaml` from `helm create` | [Using with Blocks](../template-deep-dive/with-blocks.md) |
+| Validation | stop with a clear message when a value is missing or wrong | — | [Validation Functions](../template-deep-dive/validation-functions.md) |
+| Values schema | reject wrong values before rendering | [Chart Structure](chart-structure.md#valuesyaml-and-valuesschemajson) | [Helm docs](https://helm.sh/docs/topics/charts/#schema-files) |
+| Dependencies | reuse a database or cache chart instead of writing it | `mariadb` in WordPress, on [Why Create Our Own Charts?](why-own-charts.md#6-reusing-existing-charts) | [Helm docs](https://helm.sh/docs/topics/charts/#chart-dependencies) |
+| Chart tests | check a release really works after install | `test-connection.yaml` from `helm create` | [Helm docs](https://helm.sh/docs/topics/chart_tests/) |
+| Hooks | run Jobs before or after install and upgrade, like migrations | [Why Create Our Own Charts?](why-own-charts.md#3-full-control-over-every-resource) | [Helm docs](https://helm.sh/docs/topics/charts_hooks/) |
 
-Each one is something you've already met in passing. They all slot into the same loop, and the chart still goes through the same package-and-publish steps at the end. Helm's [Chart Template Guide](https://helm.sh/docs/chart_template_guide/) covers them in depth.
+They all slot into the same loop, and the chart still goes through the same package-and-publish steps at the end. The first four are what Part 5 is about, starting on the [next page](../template-deep-dive/template-functions-pipelines.md) with functions and pipelines.
 
 ---
 
