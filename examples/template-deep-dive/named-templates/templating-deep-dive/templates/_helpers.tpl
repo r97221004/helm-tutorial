@@ -4,7 +4,7 @@
 
 {{- define "templating-deep-dive.selectorLabels" -}}
 app: {{ .Chart.Name }}
-release: {{ .Release.Name }}
+release: {{ .Release.Name | quote }}
 {{- end }}
 
 {{- define "templating-deep-dive.labels" -}}

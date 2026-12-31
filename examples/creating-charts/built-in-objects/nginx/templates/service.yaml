@@ -4,12 +4,12 @@ metadata:
   name: {{ .Release.Name }}-{{ .Chart.Name }}-svc
   labels:
     app: {{ .Chart.Name }}
-    release: {{ .Release.Name }}
+    release: {{ .Release.Name | quote }}
 spec:
   type: {{ .Values.service.type }}
   selector:
     app: {{ .Chart.Name }}
-    release: {{ .Release.Name }}
+    release: {{ .Release.Name | quote }}
   ports:
     - protocol: TCP
       port: {{ .Values.service.port }}

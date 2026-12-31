@@ -17,18 +17,18 @@ metadata:
   name: {{ .Release.Name }}-{{ .Chart.Name }}
   labels:
     app: {{ .Chart.Name }}
-    release: {{ .Release.Name }}
+    release: {{ .Release.Name | quote }}
 spec:
   replicas: {{ .Values.replicaCount }}
   selector:
     matchLabels:
       app: {{ .Chart.Name }}
-      release: {{ .Release.Name }}
+      release: {{ .Release.Name | quote }}
   template:
     metadata:
       labels:
         app: {{ .Chart.Name }}
-        release: {{ .Release.Name }}
+        release: {{ .Release.Name | quote }}
     spec:
       containers:
         - name: {{ .Chart.Name }}
@@ -159,7 +159,7 @@ Add a second template to `_helpers.tpl`, below the first:
 ```yaml
 {{- define "templating-deep-dive.selectorLabels" -}}
 app: {{ .Chart.Name }}
-release: {{ .Release.Name }}
+release: {{ .Release.Name | quote }}
 {{- end }}
 ```
 
@@ -182,7 +182,7 @@ metadata:
   name: my-release-templating-deep-dive
   labels:
     app: templating-deep-dive
-    release: my-release
+    release: "my-release"
 ```
 
 ### Reusing it, and the indent trap
@@ -205,12 +205,12 @@ Render, and there's **no error**:
   selector:
     matchLabels:
     app: templating-deep-dive
-    release: my-release
+    release: "my-release"
   template:
     metadata:
       labels:
     app: templating-deep-dive
-    release: my-release
+    release: "my-release"
 ```
 
 This is still valid YAML, but the structure is wrong. The labels at column 4 aren't under `matchLabels` any more. YAML reads them as two more keys of `selector`, next to an empty `matchLabels`. The same happens under `template`. `helm template` only checks that the YAML parses, so this would reach the cluster, which rejects a Deployment whose selector is empty.
@@ -231,12 +231,12 @@ Use the rule from the [previous page](template-functions-pipelines.md#choosing-t
   selector:
     matchLabels:
       app: templating-deep-dive
-      release: my-release
+      release: "my-release"
   template:
     metadata:
       labels:
         app: templating-deep-dive
-        release: my-release
+        release: "my-release"
 ```
 
 One template, three places, each indented for where it lands. Writing each `{{-` line at the column its output lands on makes a wrong number easier to spot.
@@ -248,7 +248,7 @@ Now add a label to the template, the chart's name and version:
 ```yaml
 {{- define "templating-deep-dive.selectorLabels" -}}
 app: {{ .Chart.Name }}
-release: {{ .Release.Name }}
+release: {{ .Release.Name | quote }}
 chart: {{ .Chart.Name }}-{{ .Chart.Version }}
 {{- end }}
 ```
@@ -281,7 +281,7 @@ The finished `_helpers.tpl`:
 
 {{- define "templating-deep-dive.selectorLabels" -}}
 app: {{ .Chart.Name }}
-release: {{ .Release.Name }}
+release: {{ .Release.Name | quote }}
 {{- end }}
 
 {{- define "templating-deep-dive.labels" -}}
@@ -329,19 +329,19 @@ metadata:
   name: my-release-templating-deep-dive
   labels:
     app: templating-deep-dive
-    release: my-release
+    release: "my-release"
     chart: templating-deep-dive-0.1.0
 spec:
   replicas: 1
   selector:
     matchLabels:
       app: templating-deep-dive
-      release: my-release
+      release: "my-release"
   template:
     metadata:
       labels:
         app: templating-deep-dive
-        release: my-release
+        release: "my-release"
         chart: templating-deep-dive-0.1.0
     spec:
       containers:
