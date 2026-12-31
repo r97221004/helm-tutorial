@@ -45,7 +45,9 @@ In the new repository, open **Settings → Pages**, and under **Build and deploy
 - **Source**: Deploy from a branch
 - **Branch**: `main`, folder `/ (root)`
 
-Click **Save**. GitHub starts a workflow called *pages build and deployment*; you can watch it under the **Actions** tab. When it finishes, usually in under a minute, the Pages settings show the site's address:
+Click **Save**. (Ignore the **Visibility** section below it, with its *Start free for 30 days* button: that's a paid GitHub Enterprise feature for private sites. Pages is free for a public repository.)
+
+GitHub starts a workflow called *pages build and deployment*; you can watch it under the **Actions** tab. When it finishes, usually in under a minute, the Pages settings show the site's address:
 
 ```text
 https://<your-user>.github.io/helm-charts/
@@ -63,7 +65,14 @@ git clone git@github.com:<your-user>/helm-charts.git
 cd helm-charts
 ```
 
-Don't clone it inside another Git repository, like `~/helm-tutorial`. A repository inside a repository confuses Git: the outer one sees the inner one as a strange untracked folder. Keep them side by side.
+You now have two folders with similar names:
+
+| Folder | What's in it |
+|--------|--------------|
+| `~/charts` | the charts you write, plus the `.tgz` you built on the previous page |
+| `~/helm-charts` | what you publish: the `.tgz` of every published version, and `index.yaml` |
+
+Don't clone `helm-charts` inside another Git repository, like `~/helm-tutorial`. A repository inside a repository confuses Git: the outer one sees the inner one as a strange untracked folder. Keep them side by side.
 
 The SSH URL needs an SSH key added to your GitHub account. Cloning over HTTPS works too, but pushing then needs a personal access token instead of a password; `gh auth login` from the [GitHub CLI](https://cli.github.com/) sets either up for you.
 
@@ -149,12 +158,24 @@ If you get a 404, the workflow may still be running; wait a minute and try again
 
 Say you've changed the chart and want to publish it as 0.5.0. (Nothing to run now: the next page installs 0.4.0.)
 
-**First, bump `version` in `Chart.yaml` to `0.5.0`.** Forget it, and `helm package` overwrites the published `nginx-0.4.0.tgz` without a warning. Then package, index, and check what changed:
+**First, bump `version` in `Chart.yaml` to `0.5.0`.** Forget it, and `helm package` overwrites the published `nginx-0.4.0.tgz` without a warning.
+
+Then package the chart. `-d` (`--destination`) writes the package straight into the repository folder, so there's no `cp` this time:
 
 ```bash
-helm package ~/charts/nginx -d ~/helm-charts   # writes nginx-0.5.0.tgz here
+helm package ~/charts/nginx -d ~/helm-charts
+```
+
+Next, rebuild the index, which lists every `.tgz` in the folder again. Skip this, and 0.5.0 is online but Helm can't find it, because Helm only reads `index.yaml`:
+
+```bash
 cd ~/helm-charts
-helm repo index .                              # re-lists every .tgz in the folder
+helm repo index .
+```
+
+Before publishing, check what changed:
+
+```bash
 git status --short
 ```
 
@@ -163,7 +184,7 @@ git status --short
 ?? nginx-0.5.0.tgz
 ```
 
-A changed index and one new package: that's what you want. If you see ` M nginx-0.4.0.tgz` instead, you forgot the bump. Restore the file with `git restore nginx-0.4.0.tgz`, bump the version, and run the commands again.
+A changed index and one new package: that's what you want. `nginx-0.4.0.tgz` isn't listed because it didn't change. If you see ` M nginx-0.4.0.tgz`, you forgot the bump. Restore the file with `git restore nginx-0.4.0.tgz`, bump the version, and package and index again.
 
 Once it looks right, publish it:
 
