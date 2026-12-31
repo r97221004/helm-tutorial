@@ -103,10 +103,22 @@ helm template backend-app-prod ./backend-app | grep -m1 '  name:'
 
 ### Render, install and test it
 
-The generated chart works as it is:
+The generated chart works as it is. Lint it:
 
 ```bash
 helm lint ./backend-app
+```
+
+```text
+==> Linting ./backend-app
+[INFO] Chart.yaml: icon is recommended
+
+1 chart(s) linted, 0 chart(s) failed
+```
+
+Then see which templates render something:
+
+```bash
 helm template demo ./backend-app | grep '^# Source:'
 ```
 
@@ -119,14 +131,27 @@ helm template demo ./backend-app | grep '^# Source:'
 
 `hpa.yaml`, `ingress.yaml` and `httproute.yaml` render nothing, because their `.enabled` values default to `false`. The test Pod is rendered like any template, as [Chart Structure](chart-structure.md#tests) explained, but only created when you run `helm test`.
 
-Install it, wait for it to be ready, then run its test:
+Install it and wait for it to be ready:
 
 ```bash
 helm install demo ./backend-app --wait
-helm test demo
 ```
 
-`helm install` prints the chart's `NOTES.txt`: instructions for reaching the app, built from the release's own Service name. `helm test` creates the test Pod, which runs `wget` against the Service, and reports the result:
+```text
+NAME: demo
+…
+STATUS: deployed
+…
+NOTES:
+1. Get the application URL by running these commands:
+…
+```
+
+The part under `NOTES:` is the chart's `NOTES.txt`: instructions for reaching the app, built from the release's own names. Now run the chart's test:
+
+```bash
+helm test demo
+```
 
 ```text
 NAME: demo
@@ -136,28 +161,65 @@ TEST SUITE:     demo-backend-app-test-connection
 Phase:          Succeeded
 ```
 
-`Succeeded` means the Pod exited with code 0: NGINX answered through the Service.
+`helm test` created the test Pod, which ran `wget` against the Service. `Succeeded` means the Pod exited with code 0: NGINX answered through the Service.
 
-Clean up:
+Clean up the release:
 
 ```bash
 helm uninstall demo
-kubectl get pods        # if demo-backend-app-test-connection is still listed, delete it
 ```
 
-Helm doesn't track the Pods that hooks like tests create as part of the release, so the test Pod can outlive `helm uninstall`.
+The test Pod is still there, because Helm doesn't track the Pods that hooks like tests create as part of the release. Delete it yourself:
+
+```bash
+kubectl delete pod demo-backend-app-test-connection
+```
 
 ### From scaffold to your chart
 
 `helm create` gives you a starting point, not a finished chart. To turn it into yours:
 
 1. **Set the metadata.** In `Chart.yaml`, write a real `description`, `version` and `appVersion`.
-2. **Point it at your image.** Set `image.repository` in `values.yaml`. If your app doesn't listen on the Service's port, give `containerPort` in `deployment.yaml` a value of its own, as your NGINX chart does.
-3. **Delete what you don't need.** If the app needs no Ingress or HPA, remove those templates and their values. Fewer files, less to maintain; [over-templating](../helm-intro/benefits.md#-over-templating) starts with keeping options nobody uses.
+2. **Point it at your image.** Set `image.repository` in `values.yaml`, then check three things:
+   - **The tag.** It defaults to `appVersion`, so that must be a tag your image really has.
+   - **The port.** If your app doesn't listen on the Service's port, give `containerPort` in `deployment.yaml` a value of its own, as your NGINX chart does.
+   - **The probes.** `livenessProbe` and `readinessProbe` request `/`. If your app doesn't answer there with a success code, the Pod never becomes ready and Kubernetes keeps restarting it. Point both at a path that does.
+3. **Delete what you don't need**, such as the Ingress or the HPA: the template, its values, and whatever else reads those values ([below](#deleting-an-optional-object)). Fewer files, less to maintain; [over-templating](../helm-intro/benefits.md#-over-templating) starts with keeping options nobody uses.
 4. **Adapt the test**, or write your own, so `helm test` checks something real about your app.
 5. **Lint, render and install** after every change, as you did all through Part 4.
 
 > **Your own scaffold.** `helm create --starter <name>` scaffolds from a template of your own instead of Helm's built-in one. Starters live in Helm's data folder, `~/.local/share/helm/starters/` on Linux. It's how the platform team from [Why Create Our Own Charts?](why-own-charts.md#5-organizational-standards) can hand every new service a chart that already has the organization's labels, limits and security settings.
+
+### Deleting an optional object
+
+Say your app needs no HPA. Delete its template:
+
+```bash
+rm backend-app/templates/hpa.yaml
+```
+
+Before you delete the `autoscaling:` block from `values.yaml` too, look for other templates that use it:
+
+```bash
+grep -rn 'Values.autoscaling' backend-app/templates
+```
+
+```text
+backend-app/templates/deployment.yaml:8:  {{- if not .Values.autoscaling.enabled }}
+```
+
+`deployment.yaml` sets `replicas` only when autoscaling is off. Delete the values and leave this line, and nothing renders anymore: `helm lint` fails with `nil pointer evaluating interface {}.enabled`. So remove the `if` and its `end`, and keep the line between them:
+
+```diff
+ spec:
+-  {{- if not .Values.autoscaling.enabled }}
+   replicas: {{ .Values.replicaCount }}
+-  {{- end }}
+```
+
+Now delete the `autoscaling:` block from `values.yaml`, and run `helm lint ./backend-app` to check nothing else needed it.
+
+`ingress` and `httpRoute` work the same way, except that the other file using them is `NOTES.txt`: remove their branches there, or replace the file with a short note of your own.
 
 Remove the scaffold when you're done exploring:
 
