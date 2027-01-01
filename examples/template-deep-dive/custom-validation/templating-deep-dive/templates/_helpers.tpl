@@ -33,8 +33,8 @@ Prints nothing.
 {{- /* Port validation */}}
 {{- $_ := include "templating-deep-dive.validators.portRange" .port }}
 {{- /* Service type validation */}}
-{{- $allowedSvcTypes := list "ClusterIP" "NodePort" }}
+{{- $allowedSvcTypes := list "ClusterIP" "NodePort" "LoadBalancer" }}
 {{- if not (has .type $allowedSvcTypes) }}
-{{- fail (printf "Invalid service type %q. Supported values: %s" .type (join ", " $allowedSvcTypes)) }}
+{{- fail (printf "Invalid service type %q. Supported values: %s" (.type | default "") (join ", " $allowedSvcTypes)) }}
 {{- end }}
 {{- end }}
