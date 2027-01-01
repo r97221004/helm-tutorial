@@ -12,23 +12,15 @@ Part 4 ended with a [working, published chart](../creating-charts/recap.md). Par
 
 ### A new sandbox chart
 
-As in the [Go template introduction](../creating-charts/go-templates-1.md), you'll experiment in a chart that's only ever rendered, never installed. Start from a copy of the old sandbox:
+As in the [Go template introduction](../creating-charts/go-templates-1.md), you'll experiment in a chart that's only ever rendered, never installed. Create it next to the others, with an empty `values.yaml` and an empty template:
 
 ```bash
-cd ~/charts
-cp -r intro-go-templating templating-deep-dive
-cd templating-deep-dive
-rm templates/conditionals.yaml
+mkdir -p ~/charts/templating-deep-dive/templates
+cd ~/charts/templating-deep-dive
+touch values.yaml templates/sandbox.yaml
 ```
 
-Then replace `templates/sandbox.yaml` with an empty file. That leaves the `values.yaml` from before:
-
-```yaml
-test: I am a string
-environment: production
-```
-
-Rename the chart in `Chart.yaml`:
+Add a `Chart.yaml`:
 
 ```yaml
 apiVersion: v2
@@ -55,7 +47,10 @@ Helm's [template function list](https://helm.sh/docs/chart_template_guide/functi
 
 There are many more categories, from math and dates to cryptography and semantic versions. Don't try to memorize them. When a template needs to do something, check that category of the list first. A suitable function usually exists, so you rarely need to build the logic yourself. This page doesn't use every function in the table. Later pages introduce each one where it's needed.
 
-`merge` is a good example. Say a chart has a set of default labels and lets users add their own. `merge` combines the two dictionaries into one, so the chart doesn't have to copy keys over one by one. Read its entry before you use it, though. When both dictionaries have the same key, the **first** one wins. `merge` also changes that first dictionary in place. `merge .Values.labels (dict "app" "nginx")` would add `app` to `.Values.labels` itself, for every template that reads it afterwards.
+`merge` is a good example. Say a chart has a set of default labels and lets users add their own. `merge` combines the two dictionaries into one, so the chart doesn't have to copy keys over one by one. Read its entry before you use it, though. It has two surprises:
+
+- **The first dictionary wins, unless its value is empty.** `false`, `0` and `""` count as empty, so a user's `enabled: false` merged with a default of `true` comes out as `true`. When the values can be empty, use `mergeOverwrite` instead, with the defaults first. There, the **second** dictionary wins, and the user's `false` stays.
+- **It changes the first dictionary in place**, and so does `mergeOverwrite`. `merge .Values.labels (dict "app" "nginx")` would add `app` to `.Values.labels` itself, for every template that reads it afterwards.
 
 ### Operators are functions too
 
@@ -82,7 +77,9 @@ Go templates have no `&&`, `==` or `>`. Each of these tests is a function, so it
 | `a < b`, `a <= b` | `lt a b`, `le a b` | exactly two |
 | `a > b`, `a >= b` | `gt a b`, `ge a b` | exactly two |
 
-The last column matters. Some functions take a fixed number of arguments: `not` takes one, `lt` takes two. Others take any number, like `and`, `or`, and `list`, which you'll use next. You've already seen `eq` inside an `if` on [Go Templates: Part 3](../creating-charts/go-templates-3.md); it's an ordinary function there too.
+The last column matters. Some functions take a fixed number of arguments: `not` takes one, `lt` takes two. Others take any number, like `and`, `or`, and `list`, which you'll use next. `and` and `or` don't return `true` or `false`, but one of their arguments, as `&&` and `||` do in JavaScript: `or "" "z"` gives `z`.
+
+You've already seen `eq` inside an `if` on [Go Templates: Part 3](../creating-charts/go-templates-3.md); it's an ordinary function there too.
 
 > **Comparisons check types.** `eq`, `lt`, `gt` and friends refuse to compare a decimal with a whole number. Numbers in `values.yaml` are read as decimals, so `eq .Values.replicaCount 3` fails with "incompatible types for comparison". Convert first, with `eq (int .Values.replicaCount) 3`. [Go Templates: Part 3](../creating-charts/go-templates-3.md#more-conditions) has the details.
 
@@ -204,7 +201,7 @@ The items start at column 2, the same column as `values`. YAML expects another k
 | 4 | under `numbers`, same column | ✓ for a list |
 | 6 | two spaces deeper than `numbers` | ✓ for a list or a map |
 
-A list may start in the same column as its key, so 4 works. A map can't: its keys must sit deeper than the parent key. Using the key's column plus 2 works for both, and it shows the nesting more clearly. Make it 6, and use six numbers to show that `list` takes any number of arguments:
+A list may start in the same column as its key, so 4 works. A map can't: its keys must sit deeper than the parent key, and getting that wrong [isn't an error](#building-a-dictionary). Using the key's column plus 2 works for both, and it shows the nesting more clearly. Make it 6, and use six numbers to show that `list` takes any number of arguments:
 
 ```yaml
 config:
@@ -293,6 +290,23 @@ myDict:
 
 `complex` comes out first because `toYaml` sorts keys alphabetically. The line works, but it's hard to read: you have to count arguments to see which value belongs to which key. Use `dict` for small maps built from other values. When the data is fixed, write it as plain YAML in the template or in `values.yaml`.
 
+Take more care with a map's indent than with a list's. Here `nindent` uses the key's own column, 4, instead of 6:
+
+```yaml
+config:
+  values:
+    settings: {{ dict "color" "blue" | toYaml | nindent 4 }}
+```
+
+```text
+config:
+  values:
+    settings:
+    color: blue
+```
+
+There's no error, and `helm lint` passes too, because this is valid YAML. But `settings` is now empty, and `color` is a key next to it instead of inside it. Only reading the output shows the mistake.
+
 ### The whole file
 
 Remove the failed attempts. Keep the top-level list, the nested list and the dictionary:
@@ -336,7 +350,7 @@ What to take from this page:
 - **Look functions up.** Search the [function list](https://helm.sh/docs/chart_template_guide/function_list/) by category before writing logic yourself.
 - **Name first, then arguments.** That includes comparisons and logic: `eq a b`, `and a b`, `gt a b`.
 - **Lists and maps aren't YAML until `toYaml`.** Without it you get Go's text form, which can parse without an error and still hold the wrong data.
-- **`toYaml | nindent N`.** N is the key's column plus 2. On its own line, start the expression with `{{-`.
+- **`toYaml | nindent N`.** N is the key's column plus 2. On its own line, start the expression with `{{-`. A map that's too shallow gives no error, so read the output.
 
 The [next page](named-templates.md) uses these pipelines inside named templates, reusable blocks like the scaffold's `labels` helper.
 

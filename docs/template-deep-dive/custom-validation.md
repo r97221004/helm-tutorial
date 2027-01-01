@@ -19,7 +19,7 @@ Every port in the chart, the Services' ports and the container port, must be bet
 {{- end }}
 ```
 
-Here `.` is whatever the caller passed. The message includes it with `%v`, which prints a number or a string as is, so the user sees the bad value. A port might arrive as a number from `values.yaml`, as an integer from `--set`, or as a string. `int` turns all three into a whole number, so the comparisons work. That's the [type trap](validation-functions.md#fail-rules-beyond-is-it-set) again. `or` takes the two out-of-range tests, and `fail` stops the render if either is true.
+Here `.` is whatever the caller passed. The message includes it with `%v`, which prints numbers and strings alike, so the user sees the bad value. (Only a number of a million or more from a values file looks odd, like `1.234567e+06`.) A port might arrive as a number from `values.yaml`, as an integer from `--set`, or as a string. `int` turns all three into a whole number, so the comparisons work. It also drops decimals, so `80.5` in a values file passes as 80 but is still printed as `80.5`. To rule that out, require an `integer` in [`values.schema.json`](validation-functions.md#the-whole-file). That's the [type trap](validation-functions.md#fail-rules-beyond-is-it-set) again. `or` takes the two out-of-range tests, and `fail` stops the render if either is true.
 
 Call it inline, where the Service's port is printed in `service.yaml`, passing the port as the context:
 
@@ -100,7 +100,7 @@ The `include` line starts with `{{-` and prints nothing, so it leaves no trace i
 
 ### Allowed Service types
 
-A whole-object validator can check every field. Add a second rule: this chart only supports `ClusterIP` and `NodePort` Services. Keep the allowed values in a [list](template-functions-pipelines.md#printing-a-list), and test membership with `has`:
+A whole-object validator can check every field. Add a second rule: this chart supports `ClusterIP`, `NodePort` and `LoadBalancer` Services, the types its template can render. The fourth type, `ExternalName`, needs an `externalName` field that `service.yaml` never writes. Keep the allowed values in a [list](template-functions-pipelines.md#printing-a-list), and test membership with `has`:
 
 ```yaml
 {{- define "templating-deep-dive.validators.service" -}}
@@ -110,9 +110,9 @@ A whole-object validator can check every field. Add a second rule: this chart on
 {{- fail (printf "Ports must be between 1 and 65535, got %v" .port) }}
 {{- end }}
 {{- /* Service type validation */}}
-{{- $allowedSvcTypes := list "ClusterIP" "NodePort" }}
+{{- $allowedSvcTypes := list "ClusterIP" "NodePort" "LoadBalancer" }}
 {{- if not (has .type $allowedSvcTypes) }}
-{{- fail (printf "Invalid service type %q. Supported values: %s" .type (join ", " $allowedSvcTypes)) }}
+{{- fail (printf "Invalid service type %q. Supported values: %s" (.type | default "") (join ", " $allowedSvcTypes)) }}
 {{- end }}
 {{- end }}
 ```
@@ -120,8 +120,8 @@ A whole-object validator can check every field. Add a second rule: this chart on
 Three functions build the second check:
 
 - **`has ITEM LIST`** is true if the list contains the item. The item comes first, the list second. When you're unsure of an argument order, check the [function list](https://helm.sh/docs/chart_template_guide/function_list/).
-- **`printf`** builds the message from the actual value. `%q` prints it in quotes, so an empty type shows up as `""` rather than as nothing.
-- **`join ", " LIST`** turns the list into one string, `ClusterIP, NodePort`. Without it, `%s` would print Go's list form, `[ClusterIP NodePort]`.
+- **`printf`** builds the message from the actual value. `%q` prints it in quotes, so an empty type shows up as `""` rather than as nothing. The `default ""` covers a type that isn't set at all, which `%q` would otherwise print as `%!q(<nil>)`.
+- **`join ", " LIST`** turns the list into one string, `ClusterIP, NodePort, LoadBalancer`. Without it, `%s` would print Go's list form, `[ClusterIP NodePort LoadBalancer]`.
 
 The whole `printf` is in parentheses, so `fail` receives the finished message. Try a type the chart doesn't support:
 
@@ -130,10 +130,12 @@ helm template my-release . --set services.internal.type=ExternalName
 ```
 
 ```text
-Error: execution error at (templating-deep-dive/templates/service.yaml:…): Invalid service type "ExternalName". Supported values: ClusterIP, NodePort
+Error: execution error at (templating-deep-dive/templates/service.yaml:…): Invalid service type "ExternalName". Supported values: ClusterIP, NodePort, LoadBalancer
 ```
 
 The message says what's wrong, shows the bad value, and lists the good ones. The user doesn't need to open the template to fix it.
+
+The validator also catches the [misspelled key](range-dictionaries.md#maps-are-easier-to-override) from the dictionaries page. `--set services.externl.nodePort=30008` used to add a broken Service without a word. Now the new entry has no port, and the render stops with `Ports must be between 1 and 65535, got <nil>`.
 
 ### Validators that include validators
 
@@ -144,9 +146,9 @@ The port rule now exists twice: in `portRange`, and copied into `validators.serv
 {{- /* Port validation */}}
 {{- $_ := include "templating-deep-dive.validators.portRange" .port }}
 {{- /* Service type validation */}}
-{{- $allowedSvcTypes := list "ClusterIP" "NodePort" }}
+{{- $allowedSvcTypes := list "ClusterIP" "NodePort" "LoadBalancer" }}
 {{- if not (has .type $allowedSvcTypes) }}
-{{- fail (printf "Invalid service type %q. Supported values: %s" .type (join ", " $allowedSvcTypes)) }}
+{{- fail (printf "Invalid service type %q. Supported values: %s" (.type | default "") (join ", " $allowedSvcTypes)) }}
 {{- end }}
 {{- end }}
 ```
@@ -188,9 +190,9 @@ Prints nothing.
 {{- /* Port validation */}}
 {{- $_ := include "templating-deep-dive.validators.portRange" .port }}
 {{- /* Service type validation */}}
-{{- $allowedSvcTypes := list "ClusterIP" "NodePort" }}
+{{- $allowedSvcTypes := list "ClusterIP" "NodePort" "LoadBalancer" }}
 {{- if not (has .type $allowedSvcTypes) }}
-{{- fail (printf "Invalid service type %q. Supported values: %s" .type (join ", " $allowedSvcTypes)) }}
+{{- fail (printf "Invalid service type %q. Supported values: %s" (.type | default "") (join ", " $allowedSvcTypes)) }}
 {{- end }}
 {{- end }}
 ```
@@ -217,6 +219,12 @@ Two kinds of validator, and when to use each:
 | object validator | nothing | its own line, or `$_ := include …` | rules across several fields of one object |
 
 Don't go overboard. Every rule is something users can't work around, so validate what's always wrong, like a port outside 1–65535, or a type the templates can't render. Leave real choices to the user. For checks on types and ranges alone, [`values.schema.json`](validation-functions.md#the-whole-file) may be simpler still.
+
+### The end of Part 5
+
+The sandbox chart started empty. Now it has named templates for its names and labels, a Service for every entry in a map, a security context that can be switched off, and validators that stop bad values with a clear message. These are the same building blocks you'll find in most public charts, so open one and read its `templates/` folder: you should recognize nearly all of it.
+
+For what to learn next, the [Recap](../creating-charts/recap.md#what-comes-next) of Part 4 lists the topics this tutorial only touches on, such as dependencies, chart tests and hooks, with links to the Helm docs.
 
 ---
 

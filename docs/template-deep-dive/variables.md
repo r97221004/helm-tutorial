@@ -108,6 +108,8 @@ helm template my-release . --set customName=my-custom-release | grep -E '^  name
 
 The Service and the Deployment both changed, because both include `fullname`. The Service still adds its `-svc`. The custom name also goes through `trunc 63 | trimSuffix "-"`, so a name that's too long is cut just like the default.
 
+> **A custom name is the user's responsibility.** The default starts with the release name, which keeps it [unique](../creating-charts/built-in-objects.md#unique-names). `customName` doesn't: set it to `shop` for two releases in one namespace, and the second install fails because the objects already exist. Choose it at install time, too. Changing it on a running release makes Helm create objects under the new name and delete the old ones, so [every Pod is replaced](../creating-charts/built-in-objects.md#unique-labels-and-selectors).
+
 > **`:=` creates, `=` changes.** Inside the `if`, `{{ $fullName := .Values.customName }}` would create a **new** `$fullName` that only lives until `end`. The outer one would be left untouched, and the custom name would never show up, with no error. The [next page](variable-scopes.md) covers why.
 
 ### The shorter way: `default`
@@ -131,11 +133,9 @@ The pipe passes `.Values.customName` as `default`'s last argument, so `default $
 
 > **`default` treats `false` and `0` as empty.** It falls back on anything [empty](../creating-charts/go-templates-3.md#more-conditions), not just unset values. That's fine for strings, but wrong for switches and numbers. With `{{ .Values.service.enabled | default true }}`, a user who sets `enabled: false` still gets `true`, and `replicaCount: 0` with `default 1` gives 1. For those, put the default in `values.yaml` and read the value directly, as `service.enabled` already does. Or test whether the key exists with `hasKey`.
 
-> **YAML comments don't switch off template code.** To keep the old version around while trying the new one, you might put `#` in front of its lines. That doesn't work: Helm runs every `{{ }}` before YAML comments mean anything, so the "commented-out" lines still run, including the `if` and the assignments. Use a template comment, `{{/* … */}}`, as on [Go Templates: Part 1](../creating-charts/go-templates-1.md#comments-yaml-or-template), or just delete the old lines.
-
 ### Variables in ordinary templates
 
-Variables aren't limited to named templates. Any template file can use them. Here's the `replicas` choice from the [previous page](if-else.md#if-and-else-on-one-line) again, five replicas in production and two elsewhere, rewritten with a variable. It assumes an `environment` value like the one from that page's experiment:
+Variables aren't limited to named templates. Any template file can use them. Here's the `replicas` choice from the [previous page](if-else.md#if-and-else-on-one-line) again, five replicas in production and two elsewhere, rewritten with a variable. As there, pass `environment` with `--set`:
 
 ```yaml
 {{- $replicas := 2 }}
@@ -149,7 +149,7 @@ spec:
   replicas: {{ $replicas }}
 ```
 
-The decision sits at the top of the file, one step per line. The `replicas:` field just prints the result, with no spaces to trim inside the line. Each line that prints nothing starts with `{{-`, which removes the line break before it. Only the line break after `{{- end }}` remains, so the output starts with one empty line, which YAML ignores. This is the same `:=`, `if`, `=` pattern as the `fullname` template, just outside a `define`. Adding a third environment is one more `else if` in the block, not a longer one-liner.
+The decision sits at the top of the file, one step per line. The `replicas:` field just prints the result. Each line that prints nothing starts with `{{-`, which removes the line break before it. Only the line break after `{{- end }}` remains, so the output starts with one empty line, which YAML ignores. This is the same `:=`, `if`, `=` pattern as the `fullname` template, just outside a `define`. Adding a third environment is one more `else if` in the block, not a longer one-liner.
 
 ### Why use a variable at all?
 

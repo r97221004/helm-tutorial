@@ -38,7 +38,7 @@ Error: parse error at (templating-deep-dive/templates/deployment.yaml:7): undefi
 
 `deployment.yaml` never created `$defaultName`, so it doesn't exist there. Including `fullname` runs that template, but its variables stay inside it. It works like a local variable in a function: it can't be seen from outside the function that declares it.
 
-The error starts with **parse error**. Helm checks variables when it reads the templates, before it renders anything. A misspelled or out-of-scope variable fails the render even on a line that would never run, such as one inside an `if` whose condition is false. That's stricter than `.Values`, where a misspelled key just prints nothing. Remove the placeholder label.
+The error starts with **parse error**. Helm checks variables when it reads the templates, before it renders anything. Reading a misspelled or out-of-scope variable fails the render even on a line that would never run, such as one inside an `if` whose condition is false. That's stricter than `.Values`, where a misspelled key just prints nothing. Remove the placeholder label.
 
 ### `if` and `else` are blocks too
 
@@ -77,6 +77,8 @@ The [previous page's](variables.md#changing-a-variable) version works because it
 
 `$fullName` now belongs to the `define` block, so it lasts until the `define`'s `end`. A nested block can use the variables of the blocks around it, so the `if` can see `$fullName`. With `=`, it changes that variable rather than making a new one. Render with and without `--set customName=my-custom-release`, and both names come out right.
 
+> **Assigning is checked later.** A typo on the left of `=`, like `{{- $fulName = .Values.customName }}`, only fails when that line runs. Inside `if .Values.customName`, the chart renders and passes `helm lint` until someone sets `customName`, and only then stops with "undefined variable: $fulName". So render every branch, not just the default one.
+
 ### The silent mistake: `:=` inside
 
 Now change one character. Make the assignment inside the `if` use `:=` again:
@@ -108,6 +110,7 @@ This is the worst of the three cases. The undefined variable failed loudly. This
 | in a template file, outside any block | the rest of that file, including inside its `if`, `range` and `with` blocks. Not inside a `define`, which is a separate template |
 | inside a `define` | the rest of that `define` only. Not in the templates that include it |
 | inside an `if` or `else` branch | the rest of that branch only. Gone after the next `else` or `end` |
+| in the condition of an `if`, like `{{ if $x := .Values.y }}` | every branch of that `if`, including `else`. Gone after its `end` |
 | inside `range` or `with` | the rest of that block only |
 
 Three things follow from the table:

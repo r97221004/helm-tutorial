@@ -1,6 +1,6 @@
 # If and If-Else Statements
 
-> One value can switch parts of several templates at once: a whole Service, and the matching ports in the Deployment. `if` and `else` also fit inside a single line, as long as you trim the spaces around each tag.
+> One value can switch parts of several templates at once: a whole Service, and the matching ports in the Deployment. `if` and `else` also fit inside a single line, as long as no stray spaces end up between the tags.
 
 ---
 
@@ -120,7 +120,6 @@ helm template my-release . --set service.enabled=false | grep '^# Source:'
 
 ```text
 # Source: templating-deep-dive/templates/deployment.yaml
-# Source: templating-deep-dive/templates/sandbox.yaml
 ```
 
 There's no `service.yaml` line, so the Service is gone. In the Deployment, the container has lost its `ports`:
@@ -141,51 +140,31 @@ One value, two templates, and they always agree. That's the point of keying rela
 
 ### `if` and `else` on one line
 
-An `if` block doesn't need lines of its own. It can produce a single value in the middle of a line. To try it, add a temporary value to `values.yaml`:
+An `if` block doesn't need lines of its own. It can produce a single value in the middle of a line. To try it, replace the `replicas` line in `deployment.yaml`: five replicas in production, two anywhere else.
 
 ```yaml
-environment: production
+  replicas: {{ if eq .Values.environment "production" }}5{{ else }}2{{ end }}
 ```
 
-In `deployment.yaml`, replace the `replicas` line: five replicas in production, two anywhere else.
-
-```yaml
-  replicas: {{ if eq .Values.environment "production" }} 5 {{ else }} 2 {{ end }}
-```
-
-Trailing spaces are invisible in a terminal, so pipe the line through `cat -e`, which marks each line's end with `$`:
+There's no `environment` in `values.yaml`, so pass one with `--set`:
 
 ```bash
-helm template my-release . --show-only templates/deployment.yaml | grep replicas | cat -e
+helm template my-release . --set environment=production --show-only templates/deployment.yaml | grep replicas
 ```
 
 ```text
-  replicas:  5 $
+  replicas: 5
 ```
 
-It renders, and YAML still reads the number 5. But the spaces around the `5` and `2` in the template made it through: two before the number, one trailing after it. Trim them inside the tags. Trim after `if`, on both sides of `else`, and before `end`:
+With any other value, or none at all, the line says `replicas: 2`.
+
+Write the `5` and the `2` right against the braces. Spaces between the tags are part of the output, so `}} 5 {{` would give two spaces before the number and one after it. YAML still reads that as 5, but it's untidy, and inside a quoted string the extra spaces would end up in the value. If you prefer spaces in the template, trim them with dashes, and you'll see this form in many charts:
 
 ```yaml
   replicas: {{ if eq .Values.environment "production" -}} 5 {{- else -}} 2 {{- end }}
 ```
 
-```bash
-helm template my-release . --show-only templates/deployment.yaml | grep replicas | cat -e
-```
-
-```text
-  replicas: 5$
-```
-
-Leave the first tag as `{{ if`, **not** `{{- if`. A leading dash would also eat the space after `replicas:`, giving `replicas:5`. YAML doesn't read that as a key and its value, so the file fails to parse. Check the other branch:
-
-```bash
-helm template my-release . --set environment=staging --show-only templates/deployment.yaml | grep replicas
-```
-
-```text
-  replicas: 2
-```
+Leave the first tag as `{{ if`, **not** `{{- if`. A leading dash would also eat the space after `replicas:`, giving `replicas:5`. YAML doesn't read that as a key and its value, so the file fails to parse.
 
 For a simple two-way choice like this, Sprig's `ternary` is shorter. It takes the value if true, the value if false, then the condition:
 
@@ -193,7 +172,9 @@ For a simple two-way choice like this, Sprig's `ternary` is shorter. It takes th
   replicas: {{ ternary 5 2 (eq .Values.environment "production") }}
 ```
 
-Once a choice has more branches, a one-liner gets hard to read. [Variables](variables.md) give a cleaner way: compute the value in a block above, then print it. Now undo the experiment. Put `replicas: {{ .Values.replicaCount }}` back, and remove `environment` from `values.yaml`.
+Unlike `if`, `ternary` needs a real `true` or `false`. A string there fails with "expected bool; got string", so give it a comparison, or a switch like `.Values.service.enabled`.
+
+Once a choice has more branches, a one-liner gets hard to read. [Variables](variables.md) give a cleaner way: compute the value in a block above, then print it. Now undo the experiment: put `replicas: {{ .Values.replicaCount }}` back.
 
 ### More branches
 
