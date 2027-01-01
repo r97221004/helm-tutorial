@@ -54,6 +54,8 @@ That's one very long line, shortened here with `…`. Look at its top-level keys
 
 This is what `.Release.Name` means. The first `.` is this whole map, and `.Release.Name` reads its `Release` key, then that map's `Name` key. Every expression you've written that starts with a dot, like `.Values.replicaCount` or `.Chart.Name`, starts from whatever `.` is at that point. At the top of a template file, it's this.
 
+> **This prints every value, passwords included.** `Values` is part of the top-level object, so printing it shows whatever the chart was given. Don't paste such output into an issue or leave it in a CI log.
+
 ### `$` never moves
 
 The dot changes inside a `range`. `$` doesn't: it's set once, at the start of the template, to the top-level object. Add a second comment line in the Service loop, printing `$`:
@@ -73,7 +75,7 @@ helm template my-release . --show-only templates/service.yaml | grep '^# dollar'
 # dollar: map[Capabilities:… Chart:… Files:… Release:map[IsInstall:true IsUpgrade:false Name:my-release Namespace:default Revision:1 Service:Helm] …]
 ```
 
-Inside the loop, `$` prints exactly what `.` printed at the top of `deployment.yaml`. Both passes through the loop print the same thing, while `.` changed from one pass to the next. That's why `$.Values.containerPorts.http` works inside the loop, and `.Values.containerPorts.http` doesn't.
+Inside the loop, `$` is the same top-level object that `.` was at the top of `deployment.yaml`. If you compare the full lines, only two details can differ: `Template` names the file being rendered, and `Capabilities` prints as a memory address, which means nothing here. Both passes through the loop print the same thing, while `.` changed from one pass to the next. That's why `$.Values.containerPorts.http` works inside the loop, and `.Values.containerPorts.http` doesn't.
 
 ### Why `include` needed `$`
 
@@ -115,6 +117,7 @@ When you read a template, a leading `.` doesn't always mean "from the top". `.ty
 | inside `if` / `else` | unchanged | unchanged |
 | inside `range` | the current item, or the current value of a map | the top-level object |
 | inside `with` | the value `with` was given | the top-level object |
+| inside the `else` of a `range` or `with` | unchanged | unchanged |
 | inside a `define` | whatever `include` passed | whatever `include` passed |
 
 Two rows need care. `if` reads the dot but never moves it. And inside a `define`, even `$` is only what the caller passed. That's why helpers like `fullname` must be called with the top-level object, passed as `.` or `$` depending on where the call is.
