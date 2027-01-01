@@ -80,3 +80,14 @@ _TODO_ — 建議先完成 [Kubernetes in Practice](https://github.com/r97221004
 - [**Using with Blocks**](docs/template-deep-dive/with-blocks.md) — a Pod security context read through `with`: shorter paths, the block skipped when the value is missing, `hasKey` for "unset" vs. `false`, and the scaffold's `with` + `toYaml` pattern.
 - [**Validation Functions**](docs/template-deep-dive/validation-functions.md) — `required` for values that must be set, `fail` inside an `if` for rules like "never run as root", checks collected in `validation.yaml` with `$_`, and messages that say what to fix.
 - [**Implementing Custom Validation Logic**](docs/template-deep-dive/custom-validation.md) — validators as named templates: a port check that returns its value for inline use, a Service validator for type and port with `has`, `printf` and `join`, and validators that include each other.
+
+<details>
+<summary><strong>Part 6 — Coding a Key-Value Store API (Optional)</strong></summary>
+
+- [**Project Setup**](docs/key-value-store/project-setup.md) — _TODO_
+- [**Express App Setup**](docs/key-value-store/express-setup.md) — _TODO_
+- [**PostgreSQL Setup**](docs/key-value-store/postgresql-setup.md) — _TODO_
+- [**Implementing API Routes**](docs/key-value-store/api-routes.md) — _TODO_
+- [**Testing, Building, and Pushing the Docker Images**](docs/key-value-store/docker-images.md) — _TODO_
+
+</details>

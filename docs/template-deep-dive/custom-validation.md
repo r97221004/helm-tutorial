@@ -228,4 +228,4 @@ For what to learn next, the [Recap](../creating-charts/recap.md#what-comes-next)
 
 ---
 
-[← Validation Functions](validation-functions.md) · [↑ Contents](../../README.md)
+[← Validation Functions](validation-functions.md) · [↑ Contents](../../README.md) · [Project Setup →](../key-value-store/project-setup.md)
