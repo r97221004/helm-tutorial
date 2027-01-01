@@ -1,0 +1,21 @@
+services:
+  app:
+    build:
+      context: .
+      target: development
+    ports:
+      - "3000:80"
+    environment:
+      PORT: 80
+    develop:
+      watch:
+        - action: sync
+          path: ./src
+          target: /app/src
+        - action: rebuild
+          path: package-lock.json
+    networks:
+      - config-store-net
+
+networks:
+  config-store-net:

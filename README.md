@@ -85,7 +85,7 @@ _TODO_ — 建議先完成 [Kubernetes in Practice](https://github.com/r97221004
 <summary><strong>Optional — Coding a Key-Value Store API</strong></summary>
 
 - [**Project Setup**](docs/key-value-store/project-setup.md) — the `config-store` app in `apps/config-store/`: `npm init`, Express, Sequelize and the PostgreSQL driver at exact versions, what the lock file adds, and ignore files that keep `node_modules` and `.env` out of Git and the image.
-- [**Express App Setup**](docs/key-value-store/express-setup.md) — _TODO_
+- [**Express App Setup**](docs/key-value-store/express-setup.md) — a first server with a `PORT` setting and signal handlers, one multi-stage Dockerfile for a nodemon development image and a distroless production image, and Compose `watch` to sync code changes into the container.
 - [**PostgreSQL Setup**](docs/key-value-store/postgresql-setup.md) — _TODO_
 - [**Implementing API Routes**](docs/key-value-store/api-routes.md) — _TODO_
 - [**Testing, Building, and Pushing the Docker Images**](docs/key-value-store/docker-images.md) — _TODO_
