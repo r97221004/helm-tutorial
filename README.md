@@ -82,7 +82,7 @@ _TODO_ — 建議先完成 [Kubernetes in Practice](https://github.com/r97221004
 - [**Implementing Custom Validation Logic**](docs/template-deep-dive/custom-validation.md) — validators as named templates: a port check that returns its value for inline use, a Service validator for type and port with `has`, `printf` and `join`, and validators that include each other.
 
 <details>
-<summary><strong>Part 6 — Coding a Key-Value Store API (Optional)</strong></summary>
+<summary><strong>Optional — Coding a Key-Value Store API</strong></summary>
 
 - [**Project Setup**](docs/key-value-store/project-setup.md) — _TODO_
 - [**Express App Setup**](docs/key-value-store/express-setup.md) — _TODO_
