@@ -12,7 +12,7 @@ spec:
   template:
     metadata:
       labels:
-        {{- include "templating-deep-dive.labels" . | nindent 8 }}
+        {{- include "templating-deep-dive.selectorLabels" . | nindent 8 }}
     spec:
       containers:
         - name: {{ .Chart.Name }}

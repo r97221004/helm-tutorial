@@ -275,11 +275,18 @@ chart: {{ .Chart.Name }}-{{ .Chart.Version }}
 {{- end }}
 ```
 
-A template can include another, so the selector labels are still written only once. Use `labels` for the Deployment's own labels and the Pod template, and keep `selectorLabels` for `matchLabels`. The Pods carry every selector label plus `chart`, and the selector still matches them. This is the same split `helm create` makes, with `<chart>.labels` and `<chart>.selectorLabels`.
+A template can include another, so the selector labels are still written only once. In `deployment.yaml`, use `labels` only for the Deployment's own labels, under the top `metadata`:
+
+```yaml
+  labels:
+    {{- include "templating-deep-dive.labels" . | nindent 4 }}
+```
+
+`matchLabels` and the Pod template both keep `selectorLabels`. Those two belong together: the Pods must carry every label the selector looks for, or Kubernetes rejects the Deployment. Including the same template in both places guarantees it. The Deployment's own labels take no part in that matching, so they're free to carry the version.
 
 One case this simple version doesn't handle: a chart version may contain a `+`, like `0.1.0+build.5`, and a label's value may not. `helm create` replaces it, with `| replace "+" "_"`. Do the same if your versions use one.
 
-> **A version label in the Pod template restarts Pods.** Any change to the Pod template, including its labels, makes the Deployment roll out new Pods. With `chart` in the Pod template, every chart version bump replaces all Pods, even when nothing else changed. `helm create` accepts that trade-off, so the version is visible on each Pod. If you'd rather not restart, use `labels` only for the Deployment's own `metadata.labels`, and `selectorLabels` for the Pod template.
+> **`helm create` uses `labels` in the Pod template too.** It makes the same split, with `<chart>.labels` and `<chart>.selectorLabels`, but puts the longer set on the Pods. That's allowed, since Pods can carry more labels than the selector asks for, and it makes the chart version visible on each Pod. The cost: any change to the Pod template, labels included, rolls out new Pods, so every chart version bump replaces all of them, even when nothing else changed.
 
 ### The whole chart
 
@@ -318,7 +325,7 @@ spec:
   template:
     metadata:
       labels:
-        {{- include "templating-deep-dive.labels" . | nindent 8 }}
+        {{- include "templating-deep-dive.selectorLabels" . | nindent 8 }}
     spec:
       containers:
         - name: {{ .Chart.Name }}
@@ -353,7 +360,6 @@ spec:
       labels:
         app: templating-deep-dive
         release: "my-release"
-        chart: templating-deep-dive-0.1.0
     spec:
       containers:
         - name: templating-deep-dive
