@@ -52,7 +52,7 @@ With `--set podSecurityContext.enabled=false`, the whole `securityContext` disap
 
 ### `with` moves the dot
 
-`with` takes a value and makes it the dot until its `end`. Like `if`, it needs its own `end`. Wrap the block, and print the dot to see what it holds:
+`with` takes a value and makes it the dot until its `end`. Like `if`, it needs its own `end`. Replace the whole `if` block with a `with` that only prints the dot, to see what it holds:
 
 ```yaml
     spec:
@@ -99,7 +99,7 @@ Error: parse error at (templating-deep-dive/templates/deployment.yaml:…): unex
       containers:
 ```
 
-The output is the same as the long version. Indenting helps here: when `if` sits inside `with`, each `end` closes the most recent block that's still open. Count the openings and the `end`s whenever you see "unexpected EOF".
+The output is the same as the long version. Each `end` closes the most recent block that's still open, so the first one here closes the `if` and the second closes the `with`. Whenever you see "unexpected EOF", count the openings and the `end`s.
 
 ### `with` skips empty values
 
@@ -189,7 +189,20 @@ Create it one line above the `with`, and it's visible both inside the block and 
       {{- end }}
 ```
 
-If the map is empty, the default `podSecurityContext: {}`, nothing renders. Otherwise every field the user sets goes straight into the manifest. The template doesn't need to know `runAsUser` or `fsGroup` at all, so any field Kubernetes supports works. This chart has an `enabled` key, which isn't a Kubernetes field. Passed through as is, it would end up in the manifest. Bitnami's charts handle that by removing it first with `omit`: `{{- toYaml (omit . "enabled") | nindent 8 }}`.
+If the map is empty, the default `podSecurityContext: {}`, nothing renders. Otherwise every field the user sets goes straight into the manifest. The template doesn't need to know `runAsUser` or `fsGroup` at all, so any field Kubernetes supports works. This chart has an `enabled` key, which isn't a Kubernetes field. Passed through as is, it would end up in the manifest. Bitnami's charts handle that by removing it first with `omit`. In this chart, that would be:
+
+```yaml
+      {{- with .Values.podSecurityContext }}
+      {{- if .enabled }}
+      securityContext:
+        {{- toYaml (omit . "enabled") | nindent 8 }}
+      {{- end }}
+      {{- end }}
+```
+
+The `if` has to stay. `omit` only drops the key from the output and doesn't check it, so without the `if`, `enabled: false` would still render a `securityContext`.
+
+> **Large IDs need `int64`.** Helm reads numbers in values files as floating point, so a large ID like `runAsUser: 1000660000`, common on OpenShift, renders as `1.00066e+09` when you print the field on its own. `toYaml` writes it in full, and so does `{{ .runAsUser | int64 }}`. But `int64` also turns a missing value into `0`, which is root, so use it only where the value is sure to be set. [Validation Functions](validation-functions.md) shows how to insist on that.
 
 ### The whole block
 
