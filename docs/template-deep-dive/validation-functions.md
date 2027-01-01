@@ -46,6 +46,8 @@ Error: execution error at (templating-deep-dive/templates/deployment.yaml:…): 
 
 The render stops, and the message names the value and the condition. Name the value by its path in `values.yaml`, so the user knows exactly what to set. Without the `--set`, the output is the same as before, because `required` passes a set value straight through.
 
+That also makes it safe to add the `int64` that [large IDs need](with-blocks.md#how-real-charts-use-with): in `{{ required "…" .runAsUser | int64 }}`, a missing value stops the render before `int64` can turn it into `0`. This chart's IDs are small, so it leaves `int64` out.
+
 The checks only run where the template reaches them. With `enabled: false`, or no `podSecurityContext` at all, the `with` and `if` skip the block. Nothing is required then, which is what you want.
 
 > **What counts as missing.** Helm's `required` fails on exactly two things: a value that isn't set (nil), and an empty string. `0`, `false` and an empty list or map all pass. That differs from `if` and `default`, which treat all of those as [empty](../creating-charts/go-templates-3.md#more-conditions). So `required` can't stop `runAsUser: 0`. That takes `fail`, below.
@@ -128,7 +130,7 @@ On its own, `fail` is useless. Its job is to be the body of an `if` whose condit
 ```
 
 ```text
-Error: template: templating-deep-dive/templates/validation.yaml:…: executing "templating-deep-dive/templates/validation.yaml" at <le .runAsUser 0>: error calling le: incompatible types for comparison
+Error: template: templating-deep-dive/templates/validation.yaml:…: executing "templating-deep-dive/templates/validation.yaml" at <le .runAsUser 0>: error calling le: incompatible types for comparison: float64 and int
 ```
 
 This error looks different from the ones `required` and `fail` give. Helm 4 shows errors in three layouts:
@@ -141,7 +143,9 @@ This error looks different from the ones `required` and `fail` give. Helm 4 show
 
 In every layout, the file and line say where, and the end of the message says why.
 
-The [type trap](template-functions-pipelines.md#operators-are-functions-too) from the start of this part: `values.yaml` numbers are decimals, and `0` in the template is a whole number. Convert first with `int`. Written as a pipe, that's `.runAsUser | int | le 0`, but read the order carefully. The pipe passes its value **last**, so `le 0` gives `le 0 value`, which means "0 ≤ value". That's the opposite test. Use parentheses for comparisons instead:
+The [type trap](template-functions-pipelines.md#operators-are-functions-too) from the start of this part: `values.yaml` numbers are decimals (`float64`), and `0` in the template is a whole number (`int`). `--set` hides the problem, because it passes whole numbers: with `--set podSecurityContext.runAsUser=0`, this version seems to work. So test a check with values from a file too, not only with `--set`.
+
+The fix is to convert first with `int`. Written as a pipe, that's `.runAsUser | int | le 0`, but read the order carefully. The pipe passes its value **last**, so `le 0` gives `le 0 value`, which means "0 ≤ value". That's the opposite test. Use parentheses for comparisons instead:
 
 ```yaml
 {{- if le (int .runAsUser) 0 }}
@@ -156,6 +160,8 @@ Error: execution error at (templating-deep-dive/templates/validation.yaml:…): 
 ```
 
 With the default of 1000, it renders cleanly. The order of the checks matters. `int` turns a missing value into 0, so if the root check ran first, a missing `runAsUser` would get the root message. With `required` first, each problem gets its own message.
+
+`int` also turns text that isn't a number into 0, so `runAsUser: abc` is stopped, but with the root message. Checking types is a job for a schema, covered [below](#the-whole-file).
 
 ### Writing the message
 
