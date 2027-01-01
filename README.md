@@ -84,7 +84,7 @@ _TODO_ — 建議先完成 [Kubernetes in Practice](https://github.com/r97221004
 <details>
 <summary><strong>Optional — Coding a Key-Value Store API</strong></summary>
 
-- [**Project Setup**](docs/key-value-store/project-setup.md) — _TODO_
+- [**Project Setup**](docs/key-value-store/project-setup.md) — the `config-store` app in `apps/config-store/`: `npm init`, Express, Sequelize and the PostgreSQL driver at exact versions, what the lock file adds, and ignore files that keep `node_modules` and `.env` out of Git and the image.
 - [**Express App Setup**](docs/key-value-store/express-setup.md) — _TODO_
 - [**PostgreSQL Setup**](docs/key-value-store/postgresql-setup.md) — _TODO_
 - [**Implementing API Routes**](docs/key-value-store/api-routes.md) — _TODO_
