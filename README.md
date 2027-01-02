@@ -91,3 +91,14 @@ _TODO_ — 建議先完成 [Kubernetes in Practice](https://github.com/r97221004
 - [**Testing, Building, and Pushing the Docker Images**](docs/key-value-store/docker-images.md) — every route checked with `curl`, one production image built for amd64 and arm64 and pushed to Docker Hub, the pushed image run against the database, and what a chart needs to know about it.
 
 </details>
+
+**Part 6 — Managing Chart Dependencies**
+
+- [**What Are Subcharts?**](docs/chart-dependencies/subcharts.md) — _TODO_
+- [**Bootstrapping the Config Store Chart**](docs/chart-dependencies/config-store-chart.md) — _TODO_
+- [**Adding PostgreSQL as a Chart Dependency**](docs/chart-dependencies/postgresql-dependency.md) — _TODO_
+- [**Passing Values from Parent to Subchart**](docs/chart-dependencies/passing-values.md) — _TODO_
+- [**Global Values**](docs/chart-dependencies/global-values.md) — _TODO_
+- [**Including Named Templates from a Subchart**](docs/chart-dependencies/subchart-named-templates.md) — _TODO_
+- [**Conditionally Enabling Subcharts**](docs/chart-dependencies/conditional-subcharts.md) — _TODO_
+- [**Integrating PostgreSQL into Our Chart**](docs/chart-dependencies/integrating-postgresql.md) — _TODO_
