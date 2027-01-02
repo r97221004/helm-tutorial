@@ -35,7 +35,15 @@ cd ~/charts/config-store
 helm show values charts/postgresql-19.0.0.tgz | grep '@param global' | cut -c1-100
 ```
 
-One of them is `global.defaultStorageClass`, the StorageClass for every volume. In the parent's `Chart.yaml`, raise `version` to `0.4.0`. In its `values.yaml`, add a `global:` block above the subcharts' blocks:
+```text
+  ## @param global.imageRegistry Global Docker image registry
+  ## @param global.imagePullSecrets Global Docker registry secret names as an array
+  ## @param global.defaultStorageClass Global default StorageClass for Persistent Volume(s)
+  ## @param global.storageClass DEPRECATED: use global.defaultStorageClass instead
+…
+```
+
+The third one, `global.defaultStorageClass`, sets the StorageClass for every volume. In the parent's `Chart.yaml`, raise `version` to `0.4.0`. In its `values.yaml`, add a `global:` block above the subcharts' blocks:
 
 ```yaml
 # Values every chart can read, this one and its subcharts, as .Values.global.
@@ -77,7 +85,7 @@ data:
   test-global-value: "my-storage-class"
 ```
 
-One setting, two subcharts. The path is the same in every chart, the parent included: `.Values.global.…`.
+One setting, two subcharts. The parent can read it too. Its templates would use exactly the same expression, `{{ (.Values.global).defaultStorageClass }}`, because the path is the same in every chart.
 
 > **Why the parentheses?** When a chart is used on its own, with no parent and no `global:` in its values, `.Values.global` doesn't exist. Plain `.Values.global.defaultStorageClass` then stops the render with a `nil pointer` error. `(.Values.global).defaultStorageClass` gives an empty result instead. A subchart should always read globals this way, so that it still works alone.
 
@@ -99,6 +107,27 @@ data:
 ```
 
 For a chart you didn't write, its `values.yaml` or its README lists the globals it reads. Everything else has to go under the subchart's name.
+
+#### A real example: one registry for every image
+
+The same thing happens with real settings. Say your company mirrors every image in its own registry, and you set that as a global:
+
+```bash
+helm template config-store . \
+  --set global.imageRegistry=registry.example.com \
+  --set global.security.allowInsecureImages=true \
+  | grep 'image:'
+```
+
+```text
+          image: "<YOUR_DOCKERHUB_USER>/config-store:1.0.0"
+          image: registry.example.com/bitnami/postgresql:latest
+      image: busybox
+```
+
+Only PostgreSQL's image moved. The templates of `config-store` don't read `global.imageRegistry`, so its own image, and the one for its test, stay where they were. To change that, you'd have to add it to those templates.
+
+The second `--set` is a rule of Bitnami's charts: they refuse to render with an image from anywhere but Bitnami, until you say it's intended. Without it, the command stops with `Original containers have been substituted for unrecognized ones`.
 
 ### When both are set
 
@@ -137,13 +166,15 @@ helm template config-store . \
         storageClassName: from-chart
 ```
 
+> **Don't copy the old `global.storageClass`.** Many older examples use it. It's deprecated, and it works the other way around: it beats the chart's own `storageClass`, so a volume can't choose for itself.
+
 "The global wins" is the more common convention, and the comments in PostgreSQL's `values.yaml` say `overrides` where it applies. But check, by rendering with both set. In a chart of your own, follow the convention unless you have a reason not to, and write down which one wins.
 
 ### When to use a global
 
 | The setting | Where to put it |
 |-------------|-----------------|
-| is the same for all charts: image registry, pull Secrets, StorageClass | `global:` |
+| is the same for all charts, and they all read it: image registry, pull Secrets, StorageClass | `global:` |
 | belongs to one subchart: its database name, its replicas | under the subchart's name |
 | belongs to the parent only | the top level of `values.yaml` |
 
