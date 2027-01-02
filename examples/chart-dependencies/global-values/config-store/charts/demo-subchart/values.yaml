@@ -1,0 +1,2 @@
+# The message the ConfigMap holds.
+customValue: hello from demo-subchart

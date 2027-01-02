@@ -98,7 +98,7 @@ _TODO_ — 建議先完成 [Kubernetes in Practice](https://github.com/r97221004
 - [**Bootstrapping the Config Store Chart**](docs/chart-dependencies/config-store-chart.md) — `helm create` scaffolds the parent chart, then four changes fit it to the app: metadata, image, a container port of its own, and security and resource settings. *Lab:* install it and read why it crashes without a database.
 - [**Adding PostgreSQL as a Chart Dependency**](docs/chart-dependencies/postgresql-dependency.md) — find Bitnami's `postgresql` chart, declare it in `Chart.yaml`, download it with `helm dependency update`, and see when `build` refuses. *Lab:* install the app and its database as one release.
 - [**Passing Values from Parent to Subchart**](docs/chart-dependencies/passing-values.md) — nest values under the subchart's name, which chart can see whose values, and why a wrong name fails silently. *Lab:* override a value in a tiny subchart of your own, then set PostgreSQL's user and database.
-- [**Global Values**](docs/chart-dependencies/global-values.md) — _TODO_
+- [**Global Values**](docs/chart-dependencies/global-values.md) — one `global:` block that reaches the parent and every subchart, reading it safely with `(.Values.global)`, why it only works where a template asks for it, and who wins when both are set. *Lab:* set a StorageClass for every chart at once.
 - [**Including Named Templates from a Subchart**](docs/chart-dependencies/subchart-named-templates.md) — _TODO_
 - [**Conditionally Enabling Subcharts**](docs/chart-dependencies/conditional-subcharts.md) — _TODO_
 - [**Integrating PostgreSQL into Our Kubernetes Resources**](docs/chart-dependencies/integrating-postgresql.md) — _TODO_
