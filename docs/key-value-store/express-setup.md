@@ -121,12 +121,12 @@ In the first two stages, the package files are copied before the code. Docker re
 
 ### Build the production image
 
-`--target` picks the stage to build:
+`--target` picks the stage to build. The `sleep` gives the server a moment to start:
 
 ```bash
 docker build --target production -t config-store:test .
 docker run --rm -d --name config-store-test -p 3001:3000 config-store:test
-sleep 2                          # give the server a moment to start
+sleep 2
 curl localhost:3001
 ```
 
@@ -216,11 +216,11 @@ Hello again!
 
 Change the text back to `Hello World!`. Leave this terminal running while you develop, and use another one for everything else.
 
-`--watch` can't be combined with `-d`, so `docker compose up -d --watch` stops with an error. To keep the app in the background, split it in two:
+`--watch` can't be combined with `-d`, so `docker compose up -d --watch` stops with an error. To keep the app in the background, split it in two. The first command starts the app, and the second watches the files and keeps this terminal busy:
 
 ```bash
-docker compose up -d --build     # the app, in the background
-docker compose watch             # the file watching, in this terminal
+docker compose up -d --build
+docker compose watch
 ```
 
 When you're done, press Ctrl+C, then remove the container and the network:

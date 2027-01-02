@@ -88,6 +88,6 @@ _TODO_ — 建議先完成 [Kubernetes in Practice](https://github.com/r97221004
 - [**Express App Setup**](docs/key-value-store/express-setup.md) — a first server with a `PORT` setting and signal handlers, one multi-stage Dockerfile for a nodemon development image and a distroless production image, and Compose `watch` to sync code changes into the container.
 - [**PostgreSQL Setup**](docs/key-value-store/postgresql-setup.md) — a `postgres` service with credentials from `.env` and data in a volume, Sequelize connecting through one `DB_URL`, and a health check so the app waits for the database instead of crashing.
 - [**Implementing API Routes**](docs/key-value-store/api-routes.md) — a Sequelize model for the key-value table, five routes under `/api/kv` to list, read, create, update and delete pairs, a 409 from the database's unique constraint, and one error handler.
-- [**Testing, Building, and Pushing the Docker Images**](docs/key-value-store/docker-images.md) — _TODO_
+- [**Testing, Building, and Pushing the Docker Images**](docs/key-value-store/docker-images.md) — every route checked with `curl`, one production image built for amd64 and arm64 and pushed to Docker Hub, the pushed image run against the database, and what a chart needs to know about it.
 
 </details>

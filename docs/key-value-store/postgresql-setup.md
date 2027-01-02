@@ -229,9 +229,16 @@ docker compose exec db psql -U config_store_user -d config_store -c '\dt'
 
 ### Stop, or start over
 
+This removes the containers and the network, but the data stays:
+
 ```bash
-docker compose down        # removes the containers and the network; the data stays
-docker compose down -v     # also deletes the volume, and all the data in it
+docker compose down
+```
+
+With `-v`, it also deletes the volume and all the data in it:
+
+```bash
+docker compose down -v
 ```
 
 The `POSTGRES_…` settings only count when the volume is empty. If you change the password in `.env` later, the app uses the new one while the database still has the old one, and the app stops with `password authentication failed`. In development, `down -v` is the quick fix: the next start creates everything again, with an empty database.
