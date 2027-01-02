@@ -1,4 +1,4 @@
-# Integrating PostgreSQL into Our Chart
+# Integrating PostgreSQL into Our Kubernetes Resources
 
 > _TODO_
 

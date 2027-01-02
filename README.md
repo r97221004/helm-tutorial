@@ -101,4 +101,4 @@ _TODO_ — 建議先完成 [Kubernetes in Practice](https://github.com/r97221004
 - [**Global Values**](docs/chart-dependencies/global-values.md) — _TODO_
 - [**Including Named Templates from a Subchart**](docs/chart-dependencies/subchart-named-templates.md) — _TODO_
 - [**Conditionally Enabling Subcharts**](docs/chart-dependencies/conditional-subcharts.md) — _TODO_
-- [**Integrating PostgreSQL into Our Chart**](docs/chart-dependencies/integrating-postgresql.md) — _TODO_
+- [**Integrating PostgreSQL into Our Kubernetes Resources**](docs/chart-dependencies/integrating-postgresql.md) — _TODO_
