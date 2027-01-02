@@ -1,0 +1,5 @@
+# The message the ConfigMap holds.
+customValue: hello from demo-subchart
+
+# Replaces the chart's name in the names of its objects.
+nameOverride: ""

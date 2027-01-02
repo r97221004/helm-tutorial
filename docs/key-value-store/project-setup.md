@@ -106,13 +106,16 @@ node_modules
 - **`node_modules`** is installed inside the image instead. A copy from your laptop would be slow to send, and packages compiled for macOS or Windows don't run on Linux.
 - **`.env` files** hold local settings, often passwords. Copied into an image, they're readable by anyone who can pull it.
 
-Create `.gitignore` with the same entries, for the same reasons: the packages can be reinstalled, and passwords don't belong in Git.
+Create `.gitignore` with the same entries, for the same reasons: the packages can be reinstalled, and passwords don't belong in Git. The last line is new:
 
 ```text
 node_modules/
 .env
 .env.*
+!.env.example
 ```
+
+`!` makes an exception. `.env.example` will list which settings the app needs, with sample values, so it does belong in Git. You'll create it on the [PostgreSQL page](postgresql-setup.md#the-credentials).
 
 ### Create the remaining files
 

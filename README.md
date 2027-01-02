@@ -91,3 +91,14 @@ _TODO_ — 建議先完成 [Kubernetes in Practice](https://github.com/r97221004
 - [**Testing, Building, and Pushing the Docker Images**](docs/key-value-store/docker-images.md) — every route checked with `curl`, one production image built for amd64 and arm64 and pushed to Docker Hub, the pushed image run against the database, and what a chart needs to know about it.
 
 </details>
+
+**Part 6 — Managing Chart Dependencies**
+
+- [**What Are Subcharts?**](docs/chart-dependencies/subcharts.md) — what a subchart is and when to use one, one release for parent and subcharts, `dependencies:` and `Chart.lock`, `helm dependency list`, `update` and `build`, and the trap of an outdated `charts/` folder. *Lab:* read the WordPress chart's dependencies.
+- [**Bootstrapping the Config Store Chart**](docs/chart-dependencies/config-store-chart.md) — `helm create` scaffolds the parent chart, then four changes fit it to the app: metadata, image, a container port of its own, and security and resource settings. *Lab:* install it and read why it crashes without a database.
+- [**Adding PostgreSQL as a Chart Dependency**](docs/chart-dependencies/postgresql-dependency.md) — find Bitnami's `postgresql` chart, declare it in `Chart.yaml`, download it with `helm dependency update`, and see when `build` refuses. *Lab:* install the app and its database as one release.
+- [**Passing Values from Parent to Subchart**](docs/chart-dependencies/passing-values.md) — nest values under the subchart's name, which chart can see whose values, and why a wrong name fails silently. *Lab:* override a value in a tiny subchart of your own, then set PostgreSQL's user and database.
+- [**Global Values**](docs/chart-dependencies/global-values.md) — one `global:` block that reaches the parent and every subchart, reading it safely with `(.Values.global)`, why it only works where a template asks for it, and who wins when both are set. *Lab:* set a StorageClass for every chart at once.
+- [**Including Named Templates from a Subchart**](docs/chart-dependencies/subchart-named-templates.md) — the parent can `include` a subchart's templates, why `.` gives the parent's answer, `.Subcharts` for the subchart's own, and why to do it rarely. *Lab:* read the name of PostgreSQL's Service from the parent.
+- [**Conditionally Enabling Subcharts**](docs/chart-dependencies/conditional-subcharts.md) — `condition` for one subchart, `tags` for a group, which one wins, what happens to a running database you switch off, and why an optional dependency needs an alternative. *Lab:* switch PostgreSQL off and on, then put everything back.
+- [**Integrating PostgreSQL into Our Kubernetes Resources**](docs/chart-dependencies/integrating-postgresql.md) — keep the passwords in a Secret of your own, and build the app's `DB_URL` from the same values PostgreSQL uses. *Lab:* install the app with its database, and store a value through the API.

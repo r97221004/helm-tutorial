@@ -16,6 +16,11 @@ app.get('/', (req, res) => {
 
 app.use('/api', apiRouter);
 
+// No route above matched: answer in JSON, not with Express's HTML page.
+app.use('/api', (req, res) => {
+  res.status(404).json({ error: 'Not found' });
+});
+
 // Last, so it receives the errors of every route above. Four parameters mark it as an error handler.
 app.use((error, req, res, next) => {
   if (error.status && error.status < 500) {

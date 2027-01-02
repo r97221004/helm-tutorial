@@ -51,6 +51,8 @@ curl -X POST $API -H "$JSON" -d '{"key": "primary", "value": "red"}'
 {"error":"Key already exists"}
 ```
 
+> **Gaps in `id` are normal.** PostgreSQL takes the next number before it checks that the key is unique, so the failed create used up number 2. The next pair you create gets 3, and no data is missing.
+
 **Read**, a key that exists and one that doesn't. Expect 200 and 404:
 
 ```bash
@@ -77,11 +79,37 @@ curl -X PUT $API/secondary -H "$JSON" -d '{"value": "yellow"}'
 {"error":"Key not found"}
 ```
 
-**Delete**, twice. The first has no body to show, so `-i` is the only way to see that it worked. Expect 204 and 404:
+**Delete.** A successful delete has no body to show, so `-i` is the only way to see that it worked. Expect 204:
 
 ```bash
 curl -i -X DELETE $API/primary
+```
+
+```text
+HTTP/1.1 204 No Content
+…
+```
+
+Delete the same key again. It's gone now, so expect 404:
+
+```bash
 curl -i -X DELETE $API/primary
+```
+
+```text
+HTTP/1.1 404 Not Found
+…
+{"error":"Key not found"}
+```
+
+**A path that doesn't exist.** Expect 404, in JSON like every other error:
+
+```bash
+curl localhost:3000/api/nope
+```
+
+```text
+{"error":"Not found"}
 ```
 
 If every answer matches, the API works. Leave Compose running: the database is useful again [below](#run-the-pushed-image).
@@ -142,15 +170,35 @@ docker run --rm -d --name config-store-test \
   -p 3001:3000 \
   -e DB_URL='postgresql://config_store_user:config_store_password@db:5432/config_store' \
   <YOUR_DOCKERHUB_USER>/config-store:1.0.0
-sleep 3
+```
+
+Two things may differ on your machine:
+
+- **The network.** Compose puts the project name, `config-store` after the folder, in front of the network's name. If your folder has another name, find the network with `docker network ls`.
+- **The login.** The user and password in `DB_URL` are the ones from `.env.example`. If you changed them in `.env`, change them here too.
+
+Give it a few seconds to start, then create a pair through this container, on port 3001:
+
+```bash
 curl -X POST localhost:3001/api/kv -H 'Content-Type: application/json' \
   -d '{"key": "image", "value": "1.0.0"}'
+```
+
+```text
+{"data":{"id":3,"key":"image","value":"1.0.0","updatedAt":"…","createdAt":"…"}}
+```
+
+Now list the pairs through the development container, on port 3000:
+
+```bash
 curl localhost:3000/api/kv
 ```
 
-The first `curl` writes through the production container, on port 3001. The second reads the same pair through the development one, on port 3000, because both use the same database.
+```text
+{"data":[{"id":3,"key":"image","value":"1.0.0","createdAt":"…","updatedAt":"…"}]}
+```
 
-Compose puts the project name, `config-store` after the folder, in front of the network's name. If your folder has another name, find the network with `docker network ls`.
+It's the same pair. The two containers run different images but share one database, and neither keeps any data of its own.
 
 Clean up:
 
@@ -161,7 +209,16 @@ docker compose down -v
 
 ### Releasing a new version
 
-When the code changes, build with a **new tag**, such as `1.0.1`. Don't push different code under a tag you've already used: a node that has `1.0.0` won't pull it again by default, so two nodes could run different code under the same name. The same rule applied to [chart versions](../creating-charts/publishing-github-pages.md#publishing-the-next-version).
+When the code changes, build with a **new tag**:
+
+```bash
+docker build --platform linux/amd64,linux/arm64 \
+  -t <YOUR_DOCKERHUB_USER>/config-store:1.0.1 --push .
+```
+
+A chart keeps deploying the old version until you change the tag it uses, which by default is the `appVersion` in its `Chart.yaml`.
+
+Don't push different code under a tag you've already used: a node that has `1.0.0` won't pull it again by default, so two nodes could run different code under the same name. The same rule applied to [chart versions](../creating-charts/publishing-github-pages.md#publishing-the-next-version).
 
 ### What a chart needs to know
 
@@ -173,10 +230,11 @@ This is everything the image expects from whoever deploys it, in Compose or in K
 | Port | 3000, or whatever `PORT` says |
 | `DB_URL` | required: `postgresql://user:password@host:port/database`. It contains a password, so it belongs in a Secret. |
 | Database | PostgreSQL. The app creates its own table, and exits if it can't connect. |
-| User | runs as non-root |
+| Health check | `GET /` answers 200 while the server is running. It doesn't check the database. |
+| User | runs as non-root, with user ID 65532 |
 
 That's the end of this optional section. The app, the database and the settings that connect them are exactly what a chart has to describe.
 
 ---
 
-[← Implementing API Routes](api-routes.md) · [↑ Contents](../../README.md)
+[← Implementing API Routes](api-routes.md) · [↑ Contents](../../README.md) · [What Are Subcharts? →](../chart-dependencies/subcharts.md)
