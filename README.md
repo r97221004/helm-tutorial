@@ -94,7 +94,7 @@ _TODO_ — 建議先完成 [Kubernetes in Practice](https://github.com/r97221004
 
 **Part 6 — Managing Chart Dependencies**
 
-- [**What Are Subcharts?**](docs/chart-dependencies/subcharts.md) — _TODO_
+- [**What Are Subcharts?**](docs/chart-dependencies/subcharts.md) — what a subchart is and when to use one, one release for parent and subcharts, `dependencies:` and `Chart.lock`, `helm dependency list`, `update` and `build`, and the trap of an outdated `charts/` folder. *Lab:* read the WordPress chart's dependencies.
 - [**Bootstrapping the Config Store Chart**](docs/chart-dependencies/config-store-chart.md) — _TODO_
 - [**Adding PostgreSQL as a Chart Dependency**](docs/chart-dependencies/postgresql-dependency.md) — _TODO_
 - [**Passing Values from Parent to Subchart**](docs/chart-dependencies/passing-values.md) — _TODO_
