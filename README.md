@@ -87,7 +87,7 @@ _TODO_ — 建議先完成 [Kubernetes in Practice](https://github.com/r97221004
 - [**Project Setup**](docs/key-value-store/project-setup.md) — the `config-store` app in `apps/config-store/`: `npm init`, Express, Sequelize and the PostgreSQL driver at exact versions, what the lock file adds, and ignore files that keep `node_modules` and `.env` out of Git and the image.
 - [**Express App Setup**](docs/key-value-store/express-setup.md) — a first server with a `PORT` setting and signal handlers, one multi-stage Dockerfile for a nodemon development image and a distroless production image, and Compose `watch` to sync code changes into the container.
 - [**PostgreSQL Setup**](docs/key-value-store/postgresql-setup.md) — a `postgres` service with credentials from `.env` and data in a volume, Sequelize connecting through one `DB_URL`, and a health check so the app waits for the database instead of crashing.
-- [**Implementing API Routes**](docs/key-value-store/api-routes.md) — _TODO_
+- [**Implementing API Routes**](docs/key-value-store/api-routes.md) — a Sequelize model for the key-value table, five routes under `/api/kv` to list, read, create, update and delete pairs, a 409 from the database's unique constraint, and one error handler.
 - [**Testing, Building, and Pushing the Docker Images**](docs/key-value-store/docker-images.md) — _TODO_
 
 </details>

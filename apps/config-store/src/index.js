@@ -2,6 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const bodyParser = require('body-parser');
 const db = require('./db');
+const { apiRouter } = require('./routes');
 
 const app = express();
 const port = Number(process.env.PORT) || 3000;
@@ -11,6 +12,17 @@ app.use(bodyParser.json()); // parse JSON request bodies into req.body
 
 app.get('/', (req, res) => {
   res.send('Hello World!\n');
+});
+
+app.use('/api', apiRouter);
+
+// Last, so it receives the errors of every route above. Four parameters mark it as an error handler.
+app.use((error, req, res, next) => {
+  if (error.status && error.status < 500) {
+    return res.status(error.status).json({ error: error.message }); // such as invalid JSON
+  }
+  console.error(error);
+  res.status(500).json({ error: 'Internal server error' });
 });
 
 let server;
