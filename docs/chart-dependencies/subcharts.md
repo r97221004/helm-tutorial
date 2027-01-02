@@ -67,7 +67,7 @@ They show the three usual reasons to have one:
 | **An optional or shared service** | `memcached`, or an internal chart that several teams use | repeating the same setup in every chart |
 | **Shared helpers** | `common`, a [library chart](../creating-charts/chart-structure.md#chartyaml) | writing the same named templates again. It creates no objects itself. |
 
-> **A subchart isn't always the right home for a database.** It suits development, demos and small installs. In production, many teams run the database separately, often as a managed cloud service, so that its data doesn't depend on the app's release. A good chart supports both, by making the subchart [optional](conditional-subcharts.md).
+> **A subchart isn't always the right home for a database.** It suits development, demos and small installs. In production, many teams run the database separately, often as a managed cloud service, so that its data doesn't depend on the app's release. A good chart supports both, by making the subchart [optional](#switching-a-subchart-off).
 
 ### One release
 
@@ -77,7 +77,7 @@ The parent and its subcharts install **together, as one release**. They share it
 
 ### Declare it in Chart.yaml
 
-Dependencies go in a list in `Chart.yaml`:
+Dependencies go in a list in `Chart.yaml`. The version and the address here are only placeholders; the real ones come [later](postgresql-dependency.md):
 
 ```yaml
 apiVersion: v2
@@ -85,15 +85,29 @@ name: config-store
 version: 0.1.0
 dependencies:
   - name: postgresql
-    version: "1.2.3"                          # a placeholder, not a real version to use
-    repository: https://charts.example.com    # a placeholder too
+    version: "~1.2.0"
+    repository: https://charts.example.com
 ```
 
 - **`name`** is the chart's name in its repository.
-- **`version`** is the **chart's** version, not PostgreSQL's. It can be exact, or a range such as `~1.2.0`, which means any 1.2.x.
+- **`version`** is the **chart's** version, not PostgreSQL's. It can be exact, such as `1.2.3`, or a range: `~1.2.0` means any 1.2.x.
 - **`repository`** says where to download it: an `https://` address for a classic repository, `oci://` for a [registry](../helm-fundamentals/managing-repositories.md#oci-registries-no-repo-add-needed), or `file://` for a folder on your machine. Leave it out if you put the chart into `charts/` yourself.
+- **`alias`**, which is optional, gives the subchart another name. You need it to use the same chart twice, for example for two separate databases.
 
-Two more fields, `condition` and `tags`, switch a subchart on and off. [Conditionally Enabling Subcharts](conditional-subcharts.md) covers them.
+#### Switching a subchart off
+
+A `condition` names a value that turns the subchart on or off. This is how WordPress declares its database:
+
+```yaml
+  - name: mariadb
+    version: 28.1.6
+    repository: oci://registry-1.docker.io/bitnamicharts
+    condition: mariadb.enabled
+```
+
+Install WordPress with `--set mariadb.enabled=false`, and none of the database's objects are created. That's for when you already have a database elsewhere: WordPress still needs one, so you'd also set `externalDatabase.host` and the other `externalDatabase` values to say where it is.
+
+`tags` does the same for a whole group of subcharts. [Conditionally Enabling Subcharts](conditional-subcharts.md) covers both.
 
 ### Where it lives: charts/
 
@@ -112,18 +126,18 @@ config-store/
 
 Packages are the usual form for other people's charts. A folder suits a subchart you write yourself and keep next to the parent.
 
-> **Helm renders everything in `charts/`, listed or not.** A chart left there installs with the parent even if `Chart.yaml` doesn't mention it. `helm lint` catches it, with `chart metadata is missing these dependencies`. List every subchart.
+> **Helm renders everything in `charts/`, listed or not.** A chart left there installs with the parent even if `Chart.yaml` doesn't mention it. Two commands notice: `helm lint` fails with `chart metadata is missing these dependencies`, and `helm dependency list` warns that the folder `is not in Chart.yaml`. List every subchart.
 
 ### Chart.lock
 
-When `Chart.yaml` allows a range, two people could download different versions on different days. **`Chart.lock`** prevents that. Helm writes it when it picks the versions, and it records exactly which ones:
+`Chart.yaml` above allows any 1.2.x, so two people could download different versions on different days. **`Chart.lock`** prevents that. Helm writes it when it picks the versions, and it records exactly which ones. Here it picked 1.2.3, the newest 1.2.x at the time:
 
 ```yaml
 dependencies:
 - name: postgresql
   repository: https://charts.example.com
   version: 1.2.3
-digest: sha256:af45d1…
+digest: sha256:8ccc36…
 generated: "…"
 ```
 
@@ -151,11 +165,16 @@ That's what you want in CI: a forgotten `update` fails the pipeline instead of i
 
 ### See it on WordPress
 
-On the VM, download the chart again and list its dependencies:
+On the VM, download the chart again, unpacked into `~/wordpress`:
 
 ```bash
 cd ~
 helm pull bitnami/wordpress --version 34.2.7 --untar
+```
+
+List its dependencies:
+
+```bash
 helm dependency list ./wordpress
 ```
 
