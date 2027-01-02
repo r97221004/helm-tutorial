@@ -10,16 +10,24 @@ Keep working in `~/apps/config-store`. If the app is still running, stop it with
 
 ### The credentials
 
-Create `.env`, next to `compose.yaml`:
+Create `.env.example`, next to `compose.yaml`. It lists the settings the app needs, with sample values:
 
 ```text
-# Local development only. Never commit this file.
+# Local development only. Copy this file to .env, which Git ignores.
 DB_USER=config_store_user
 DB_PASSWORD=config_store_password
 DB_NAME=config_store
 ```
 
-Compose reads this file by itself and fills in `${DB_USER}` and the others wherever `compose.yaml` mentions them. Both `.gitignore` and `.dockerignore` [already exclude it](project-setup.md#add-the-ignore-files), so it stays out of Git and out of the image. That also means a fresh clone doesn't have one, and you have to create it. If Compose warns `The "DB_USER" variable is not set`, this file is missing.
+Then copy it to `.env`, the file with your own values:
+
+```bash
+cp .env.example .env
+```
+
+Compose reads `.env` by itself and fills in `${DB_USER}` and the others wherever `compose.yaml` mentions them. Only the example goes into Git: [the ignore files](project-setup.md#add-the-ignore-files) keep `.env` out of both Git and the image. After a fresh clone, run the same `cp` again. If Compose warns `The "DB_USER" variable is not set` and ends with `dependency failed to start`, you haven't run it yet.
+
+Never put a real password in `.env.example`. The sample values work as they are for local development.
 
 ### The database service
 
@@ -85,7 +93,7 @@ The `db` service is the official [`postgres`](https://hub.docker.com/_/postgres)
 - **`volumes`** keeps the data in a named volume, `postgres-data`. Containers come and go, but the volume stays.
 - **No `ports`.** The app reaches the database over the Compose network, so nothing on your laptop needs to.
 
-> **Special characters in the password.** `DB_URL` is a URL, so characters like `/` or `#` in the password break it unless they're [percent-encoded](https://developer.mozilla.org/en-US/docs/Glossary/Percent-encoding). For local development, stick to letters, digits and underscores.
+> **Special characters in the password.** `DB_URL` is a URL, so characters like `/` or `#` in the password break it unless they're [percent-encoded](https://developer.mozilla.org/en-US/docs/Glossary/Percent-encoding). For local development, stick to letters, digits and underscores. If the app crashes with `TypeError: Invalid URL`, this is the likely cause.
 
 ### Connect with Sequelize
 
@@ -107,7 +115,13 @@ module.exports = sequelize;
 
 This only creates the Sequelize object; nothing connects yet. The check at the top turns a missing setting into a message that names it.
 
-Then update `src/index.js`, so the server starts only after the database answers:
+Then update `src/index.js`, so the server starts only after the database answers. Three things change from the previous page:
+
+- It loads `./db`.
+- `app.listen` moves into a new `start` function, after the database calls.
+- The signal handler also closes the database connections, and copes with a signal that arrives before the server has started.
+
+The routes and middleware stay the same. Here's the whole file:
 
 ```js
 const express = require('express');
@@ -166,7 +180,6 @@ for (const signal of ['SIGTERM', 'SIGINT']) {
 - **`db.authenticate()`** runs a tiny query to prove that the URL, the user and the password work.
 - **`db.sync()`** creates a table for every model that doesn't have one. There are no models yet, so it does nothing until the [next page](api-routes.md). It never changes a table that already exists; a production app uses migrations for that.
 - **`process.exit(1)`** ends the app if either step fails. Exit code 1 means failure, so Kubernetes restarts the container and tries again.
-- **Shutting down** now closes the database connections as well, after the last request finishes.
 
 ### Start both
 
@@ -184,22 +197,29 @@ app-1   | Database synchronized, starting server
 app-1   | Server running on port 80
 ```
 
-The `Executing` lines are Sequelize logging each SQL statement it runs. In another terminal:
+The `Executing` lines are Sequelize logging each SQL statement it runs. In another terminal, check that the app answers:
 
 ```bash
 curl localhost:3000
-docker compose ps
 ```
 
 ```text
 Hello World!
+```
 
+And that both containers are up, with the database `healthy`:
+
+```bash
+docker compose ps
+```
+
+```text
 NAME                 IMAGE              …   SERVICE   STATUS                    PORTS
 config-store-app-1   config-store-app   …   app       Up 10 seconds             0.0.0.0:3000->80/tcp
 config-store-db-1    postgres:17.12     …   db        Up 12 seconds (healthy)   5432/tcp
 ```
 
-`npm run dev` straight on your laptop now stops with `DB_URL is not set`. From here on, run the app through Compose.
+From here on, run the app through Compose. With `npm run dev` straight on your laptop, the app now crashes with `DB_URL is not set`, and nodemon sits waiting for a file change until you press Ctrl+C.
 
 ### Waiting for the database
 
@@ -241,7 +261,24 @@ With `-v`, it also deletes the volume and all the data in it:
 docker compose down -v
 ```
 
-The `POSTGRES_…` settings only count when the volume is empty. If you change the password in `.env` later, the app uses the new one while the database still has the old one, and the app stops with `password authentication failed`. In development, `down -v` is the quick fix: the next start creates everything again, with an empty database.
+### Changing the password later
+
+The `POSTGRES_…` settings only count when the volume is empty. If you change only `.env`, the app uses the new password while the database still has the old one, and the app stops with `password authentication failed`.
+
+In development, `docker compose down -v` is the quick fix: the next start creates everything again, with an empty database.
+
+To keep the data, change the password in the database too. If the containers aren't running, start them with `docker compose up --build --watch`. Then, in another terminal:
+
+```bash
+docker compose exec db psql -U config_store_user -d config_store \
+  -c "ALTER USER config_store_user PASSWORD 'new_password'"
+```
+
+```text
+ALTER ROLE
+```
+
+Put the same password in `.env`. Then press Ctrl+C in the first terminal and run `docker compose up --build --watch` again, because Compose reads `.env` only when it starts.
 
 The app has a database. The [next page](api-routes.md) adds the first model, and the routes that read and write key-value pairs.
 
