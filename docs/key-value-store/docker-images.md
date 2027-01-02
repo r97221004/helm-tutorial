@@ -51,6 +51,8 @@ curl -X POST $API -H "$JSON" -d '{"key": "primary", "value": "red"}'
 {"error":"Key already exists"}
 ```
 
+> **Gaps in `id` are normal.** PostgreSQL takes the next number before it checks that the key is unique, so the failed create used up number 2. The next pair you create gets 3, and no data is missing.
+
 **Read**, a key that exists and one that doesn't. Expect 200 and 404:
 
 ```bash
@@ -82,6 +84,16 @@ curl -X PUT $API/secondary -H "$JSON" -d '{"value": "yellow"}'
 ```bash
 curl -i -X DELETE $API/primary
 curl -i -X DELETE $API/primary
+```
+
+**A path that doesn't exist.** Expect 404, in JSON like every other error:
+
+```bash
+curl localhost:3000/api/nope
+```
+
+```text
+{"error":"Not found"}
 ```
 
 If every answer matches, the API works. Leave Compose running: the database is useful again [below](#run-the-pushed-image).

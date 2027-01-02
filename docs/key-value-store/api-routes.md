@@ -16,6 +16,8 @@ The app [connects to PostgreSQL](postgresql-setup.md) but doesn't store anything
 
 400 means the request itself is wrong, 404 that the key doesn't exist, and 409 that it already does. A successful answer has the form `{ "data": … }`, and an error `{ "error": "…" }`. The one exception is 204, which has no body.
 
+Any route can also answer 500, when something fails on the server, such as the database being down. A request body over 100 KB gets a 413.
+
 Keep working in `~/apps/config-store`. If the app is running, **stop it first** with Ctrl+C. `db.sync()` creates a table as soon as it sees a model, and [never changes it afterwards](postgresql-setup.md#connect-with-sequelize). With `--watch` on, saving a half-written model could leave you with the wrong table. If that happens, `docker compose down -v` deletes the database so you can start again.
 
 ### The model
@@ -39,7 +41,7 @@ module.exports = { KeyValue };
 ```
 
 - **`key`** is required and unique. `STRING` becomes `VARCHAR(255)`, so a key can have up to 255 characters.
-- **`value`** is required too, but two keys may hold the same value. `TEXT` has no such length limit, though `body-parser` refuses a request body over 100 KB with a 413.
+- **`value`** is required too, but two keys may hold the same value. `TEXT` has no such length limit.
 - **`tableName`** sets the table's name. Without it, Sequelize makes up a plural of the model's name.
 
 Sequelize adds three columns of its own: a numeric `id`, `createdAt` and `updatedAt`.
@@ -91,6 +93,8 @@ apiRouter.get('/kv/:key', async (req, res, next) => {
   }
 });
 ```
+
+A key may contain a `/`, but in a URL it has to be written as `%2F`: read `ui/theme` with `GET /api/kv/ui%2Ftheme`. The same goes for `PUT` and `DELETE`.
 
 **Create.** This one reads the JSON body, `req.body`:
 
@@ -187,6 +191,11 @@ Then add this between the `Hello World!` route and `let server;`:
 ```js
 app.use('/api', apiRouter);
 
+// No route above matched: answer in JSON, not with Express's HTML page.
+app.use('/api', (req, res) => {
+  res.status(404).json({ error: 'Not found' });
+});
+
 // Last, so it receives the errors of every route above. Four parameters mark it as an error handler.
 app.use((error, req, res, next) => {
   if (error.status && error.status < 500) {
@@ -198,6 +207,7 @@ app.use((error, req, res, next) => {
 ```
 
 - **`app.use('/api', apiRouter)`** puts every route of the router under `/api`, so `/kv` becomes `/api/kv`.
+- **The 404 handler** answers any path under `/api` that no route matched, such as a typo. Without it, Express sends an HTML page, which a client expecting JSON can't read.
 - **The error handler** comes last. A mistake by the client, such as invalid JSON, gets its own 4xx code and message. Anything else is logged in full, and the client sees only `Internal server error`, because a database error can reveal details that are none of its business.
 
 ### Try it
@@ -228,6 +238,10 @@ Without the `Content-Type` header, `body-parser` ignores the body, and you get a
 
 ```bash
 curl localhost:3000/api/kv/theme
+```
+
+```text
+{"data":{"id":1,"key":"theme","value":"dark","createdAt":"…","updatedAt":"…"}}
 ```
 
 And ask for one that doesn't exist, with `-i` to see the status code too:
