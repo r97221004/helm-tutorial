@@ -14,6 +14,8 @@ kubeconfig
 *.kubeconfig
 *.tgz
 charts/
+# ...except subcharts written by hand in the examples; downloaded .tgz files stay ignored
+!examples/**/charts/
 
 # TLS material generated for the Ingress TLS example — never commit real certs/keys
 *.crt

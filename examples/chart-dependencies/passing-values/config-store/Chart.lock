@@ -1,0 +1,9 @@
+dependencies:
+- name: postgresql
+  repository: https://charts.bitnami.com/bitnami
+  version: 19.0.0
+- name: demo-subchart
+  repository: ""
+  version: 0.1.0
+digest: sha256:de752074c7f22327727e4be2a63dcb5f1a6a1b523978cd8017ebaa2c5b767530
+generated: "2027-01-02T10:29:39.240588+08:00"
