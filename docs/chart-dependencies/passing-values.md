@@ -71,17 +71,25 @@ In the parent's `Chart.yaml`, raise `version` to `0.3.0`, and add the subchart t
     version: 0.1.0
 ```
 
-Then update, and check:
+Then update:
 
 ```bash
 helm dependency update .
-helm dependency list .
 ```
 
 ```text
 …
 Dependency demo-subchart did not declare a repository. Assuming it exists in the charts directory
 …
+```
+
+Check that both are there:
+
+```bash
+helm dependency list .
+```
+
+```text
 NAME         	VERSION	REPOSITORY                        	STATUS
 postgresql   	19.0.0 	https://charts.bitnami.com/bitnami	ok
 demo-subchart	0.1.0  	                                  	unpacked
@@ -135,13 +143,17 @@ demo-subchart:
   test-value: "hello from config-store"
 ```
 
-The subchart's template didn't change: it still reads `.Values.customValue`. Helm takes the block called `demo-subchart`, merges it over the subchart's own `values.yaml`, and hands the result to the subchart as its `.Values`. The key must match the dependency's `name` exactly.
+The subchart's template didn't change: it still reads `.Values.customValue`. Helm takes the block called `demo-subchart`, merges it over the subchart's own `values.yaml`, and hands the result to the subchart as its `.Values`. The key must match the dependency's `name` exactly, or its [`alias`](subcharts.md#declare-it-in-chartyaml) if it has one.
 
 The same path works on the command line:
 
 ```bash
 helm template config-store . -s charts/demo-subchart/templates/configmap.yaml \
   --set demo-subchart.customValue="hello from the command line"
+```
+
+```text
+  test-value: "hello from the command line"
 ```
 
 So the [order from Part 3](../helm-fundamentals/values-files.md#which-value-wins) gets one more layer. From weakest to strongest:
@@ -174,7 +186,9 @@ data:
   test-value-2:
 ```
 
-It's empty. Even `.Values.postgresql.fullnameOverride` wouldn't work here: this subchart has no `postgresql` in its values, so the render would stop with a `nil pointer` error. Remove the line again.
+It's empty. Even `.Values.postgresql.fullnameOverride` wouldn't work here: this subchart has no `postgresql` in its values, so the render would stop with a `nil pointer` error.
+
+**Remove the `test-value-2` line again** before you go on.
 
 The parent is different. It can read its subcharts' values, including their defaults:
 
@@ -227,6 +241,58 @@ helm template config-store . | grep -A1 -E 'name: POSTGRES_(USER|DATABASE)$'
 ```
 
 On its first start, the database now creates a user and a database for the app, instead of leaving you only the `postgres` administrator. There's no password in `values.yaml`, on purpose: that file goes into Git. The chart generates one and keeps it in a Secret.
+
+### Check it in the cluster
+
+Install the chart:
+
+```bash
+helm install config-store .
+```
+
+Wait for the database:
+
+```bash
+kubectl rollout status statefulset/config-store-postgresql
+```
+
+```text
+Waiting for 1 pods to be ready...
+partitioned roll out complete: 1 new pods have been updated...
+```
+
+Despite the `...` at the end, `complete` means it's ready. The app itself still crashes, because nothing gives it a `DB_URL` yet. Read the generated password from the Secret:
+
+```bash
+DB_PASSWORD=$(kubectl get secret config-store-postgresql -o jsonpath='{.data.password}' | base64 -d)
+```
+
+Then log in to the new database as the new user:
+
+```bash
+kubectl exec config-store-postgresql-0 -- env PGPASSWORD="$DB_PASSWORD" \
+  psql -h 127.0.0.1 -U config_store_user -d config_store -c 'SELECT current_user, current_database()'
+```
+
+```text
+   current_user    | current_database
+-------------------+------------------
+ config_store_user | config_store
+(1 row)
+```
+
+Both values made it from your `values.yaml` into the running database.
+
+> **`password authentication failed`?** PostgreSQL creates the user and the database only when its volume is empty. A volume left over from an earlier install keeps what it had, whatever `values.yaml` says. [Clean up](#clean-up), and install again.
+
+### Clean up
+
+Remove the release, and the database's volume with it:
+
+```bash
+helm uninstall config-store
+kubectl delete pvc data-config-store-postgresql-0
+```
 
 `demo-subchart` stays for now. The [next page](global-values.md) uses it to show how one value can reach every chart at once.
 
