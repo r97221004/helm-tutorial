@@ -1,0 +1,4 @@
+apiVersion: v2
+name: demo-subchart
+description: A tiny subchart for trying out how values are passed
+version: 0.1.0
