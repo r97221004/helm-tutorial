@@ -8,6 +8,15 @@ The [`config-store` chart](config-store-chart.md) installs, but the app crashes 
 
 The finished files are in [`examples/chart-dependencies/postgresql-dependency/config-store/`](../../examples/chart-dependencies/postgresql-dependency/config-store/).
 
+> **No `~/charts/config-store` yet?** Start from the chart as the previous page left it. This overwrites a chart that's already there:
+>
+> ```bash
+> mkdir -p ~/charts
+> cp -r ~/helm-tutorial/examples/chart-dependencies/config-store-chart/config-store ~/charts/
+> ```
+>
+> If you don't have `~/helm-tutorial`, run `git clone https://github.com/r97221004/helm-tutorial.git ~/helm-tutorial` first. Then replace `<YOUR_DOCKERHUB_USER>` in `~/charts/config-store/values.yaml` with your username, or with `r97221004` to use the [ready-made image](config-store-chart.md#get-the-image).
+
 ### Find the chart
 
 You added the `bitnami` repository in [Part 3](../helm-fundamentals/managing-repositories.md#add-a-repository). Refresh it, and look for PostgreSQL:
@@ -102,18 +111,26 @@ config-store/
 
 ### Build: what the lock file says
 
-Delete the download, as if you'd just cloned the chart, and bring it back from the lock file:
+Delete the download, as if you'd just cloned the chart:
 
 ```bash
 rm -r charts
+```
+
+Bring it back from the lock file:
+
+```bash
 helm dependency build .
-ls charts
 ```
 
 ```text
 …
-postgresql-19.0.0.tgz
+Saving 1 charts
+Downloading postgresql from repo https://charts.bitnami.com/bitnami
+…
 ```
+
+`helm dependency list .` says `ok` again, with the same 19.0.0 as before.
 
 Now change the version in `Chart.yaml` to an older one:
 
@@ -146,28 +163,48 @@ This is the [trap](subcharts.md#three-commands) from the first page. `Chart.yaml
 
 ### Update: what Chart.yaml says
 
+`update` starts from `Chart.yaml` instead:
+
 ```bash
 helm dependency update .
+```
+
+It downloads the version written there and deletes the old package:
+
+```bash
 ls charts
+```
+
+```text
+postgresql-18.12.34.tgz
+```
+
+It also rewrites the lock file:
+
+```bash
 grep version Chart.lock
 ```
 
 ```text
-…
-postgresql-18.12.34.tgz
   version: 18.12.34
 ```
 
-`update` downloaded the version in `Chart.yaml`, deleted the old package, and rewrote the lock file. All three agree again.
-
-Set the version back to `19.0.0` in `Chart.yaml`, and update once more:
+All three agree again. Set the version back to `19.0.0` in `Chart.yaml`, and update once more:
 
 ```bash
 helm dependency update .
+```
+
+Check the result before you go on:
+
+```bash
 helm dependency list .
 ```
 
-Make sure it says `19.0.0` and `ok` before you go on.
+```text
+NAME      	VERSION	REPOSITORY                        	STATUS
+postgresql	19.0.0 	https://charts.bitnami.com/bitnami	ok
+```
 
 ### What the subchart adds
 
@@ -195,7 +232,7 @@ Four lines of YAML added seven objects, including a StatefulSet for the database
 
 ### Install both
 
-PostgreSQL needs a volume, so the cluster needs a default StorageClass. You set one up [before installing WordPress](../helm-fundamentals/installing-wordpress.md#before-you-start-storage).
+PostgreSQL needs a volume, so the cluster needs a default StorageClass. You set one up [before installing WordPress](../helm-fundamentals/installing-wordpress.md#before-you-start-storage). Without one, the database's Pod stays `Pending`; `kubectl get storageclass` should show one marked `(default)`.
 
 ```bash
 helm install config-store .
@@ -230,7 +267,9 @@ helm uninstall config-store
 kubectl delete pvc data-config-store-postgresql-0
 ```
 
-The second command matters. Helm [leaves the database's volume behind](../helm-fundamentals/cleaning-up.md), and a later install would find the old data, with the old password in it.
+The second command matters. Helm [leaves the database's volume behind](../helm-fundamentals/cleaning-up.md), and a later install would find the old data, with the old password in it. The new release generates a new password, so the database looks fine, `Running` and ready, but every login fails with `password authentication failed`.
+
+If that happens, run both commands above, then install again. It deletes everything in the database, so it's only for a lab.
 
 Before connecting the app, you need to control the database: its user, its password and its name. They're set in the subchart's values, and the [next page](passing-values.md) shows how to reach those from your own chart.
 

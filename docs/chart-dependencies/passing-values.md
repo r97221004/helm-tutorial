@@ -10,6 +10,22 @@ PostgreSQL's templates are long, which makes it hard to see what a value does. S
 
 The finished files are in [`examples/chart-dependencies/passing-values/config-store/`](../../examples/chart-dependencies/passing-values/config-store/).
 
+> **No `~/charts/config-store` yet?** Start from the chart as the previous page left it. This overwrites a chart that's already there:
+>
+> ```bash
+> mkdir -p ~/charts
+> cp -r ~/helm-tutorial/examples/chart-dependencies/postgresql-dependency/config-store ~/charts/
+> ```
+>
+> If you don't have `~/helm-tutorial`, run `git clone https://github.com/r97221004/helm-tutorial.git ~/helm-tutorial` first. Then replace `<YOUR_DOCKERHUB_USER>` in `~/charts/config-store/values.yaml` with your username, or with `r97221004` to use the [ready-made image](config-store-chart.md#get-the-image).
+>
+> The PostgreSQL package isn't in the repository, so download it:
+>
+> ```bash
+> helm repo add bitnami https://charts.bitnami.com/bitnami
+> helm dependency build ~/charts/config-store
+> ```
+
 ### A subchart of your own
 
 A subchart can be a plain folder in `charts/`. This one needs three files:
