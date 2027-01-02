@@ -283,6 +283,8 @@ kubectl exec config-store-postgresql-0 -- env PGPASSWORD="$DB_PASSWORD" \
 
 Both values made it from your `values.yaml` into the running database.
 
+> **`role "config_store_user" does not exist`?** On its first start, PostgreSQL may still be creating the user. Wait a few seconds, and run the command again.
+
 > **`password authentication failed`?** PostgreSQL creates the user and the database only when its volume is empty. A volume left over from an earlier install keeps what it had, whatever `values.yaml` says. [Clean up](#clean-up), and install again.
 
 ### Clean up
