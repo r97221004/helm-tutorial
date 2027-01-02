@@ -16,7 +16,14 @@ The [previous page](subcharts.md) explained what subcharts are. Before you can a
 | answers `GET /` with `Hello World!` | nothing: the scaffold's probes already request `/` |
 | reads the database's address and password from `DB_URL`, and exits without it | provide `DB_URL`, on a later page |
 
-You need its image on Docker Hub, under your own account. If you skipped the optional section, you don't have to write any code. On your laptop, with Docker installed, clone this repository:
+### Get the image
+
+The chart needs the app's image on Docker Hub. If you pushed one in the optional section, use that. If you skipped it, pick one of these:
+
+- **Use the ready-made image**, `r97221004/config-store:1.0.0`. It's public, so there's nothing to build and no account to create. Wherever this part says `<YOUR_DOCKERHUB_USER>`, write `r97221004`.
+- **Build your own** from the finished code, without writing any. You need Docker and a Docker Hub account.
+
+To build your own, clone this repository on your laptop:
 
 ```bash
 git clone https://github.com/r97221004/helm-tutorial.git
@@ -54,7 +61,7 @@ appVersion: "1.0.0"
 
 ### 2. The image
 
-In `values.yaml`, set the repository, with your Docker Hub username:
+In `values.yaml`, set the repository, with your Docker Hub username, or `r97221004` for the ready-made image:
 
 ```yaml
 image:
@@ -95,7 +102,9 @@ Now one value sets both the port the app opens and the port Kubernetes expects, 
 
 ### 4. Security and resources
 
-The scaffold comes with sensible settings commented out. In `values.yaml`, uncomment them, and remove the `{}` after the key. `{}` is an empty map, and a key can't have an empty map and fields of its own:
+The scaffold comes with sensible settings commented out. `values.yaml` has two similar keys, one right after the other. Leave the first, `podSecurityContext`, as `{}`: its `fsGroup` is for volumes, and the app has none. Change the second, **`securityContext`**.
+
+Uncomment its settings, and remove the `{}` after the key. `{}` is an empty map, and a key can't have an empty map and fields of its own:
 
 ```yaml
 securityContext:
@@ -107,7 +116,7 @@ securityContext:
   runAsUser: 1000
 ```
 
-The app doesn't need root, special privileges, or to write files, so nothing stops you from ruling them out. Leave `podSecurityContext` as `{}`: its `fsGroup` is for volumes, and the app has none.
+The app doesn't need root, special privileges, or to write files, so nothing stops you from ruling them out.
 
 Do the same for `resources`, with higher limits than the scaffold suggests:
 
@@ -127,7 +136,6 @@ resources:
 
 ```bash
 helm lint ./config-store
-helm template config-store ./config-store | grep -E '^kind:|image:|containerPort:'
 ```
 
 ```text
@@ -135,6 +143,15 @@ helm template config-store ./config-store | grep -E '^kind:|image:|containerPort
 [INFO] Chart.yaml: icon is recommended
 
 1 chart(s) linted, 0 chart(s) failed
+```
+
+Then look at the parts you changed:
+
+```bash
+helm template config-store ./config-store | grep -E '^kind:|image:|containerPort:'
+```
+
+```text
 kind: ServiceAccount
 kind: Service
 kind: Deployment
@@ -144,7 +161,7 @@ kind: Pod
       image: busybox
 ```
 
-Check that the image shows your own username and a tag you've pushed. The `Pod` at the end is the scaffold's [test](../creating-charts/chart-structure.md#tests), which an install doesn't create.
+Check that the image shows the right username, and a tag that's on Docker Hub. The `Pod` at the end is the scaffold's [test](../creating-charts/chart-structure.md#tests), which an install doesn't create.
 
 ### Install it, and watch it crash
 
@@ -177,7 +194,16 @@ The chart itself is fine: the image was pulled and the container started. Then t
 
 `deployed` only means that Kubernetes accepted the objects. To make Helm wait for the Pods and report a failure, add [`--wait`](../helm-fundamentals/upgrade-flags.md).
 
-> **A different status?** `InvalidImageName` means `<YOUR_DOCKERHUB_USER>` is still in `values.yaml`. `ErrImagePull` or `ImagePullBackOff` means the image isn't on Docker Hub under that name and tag, or its repository is private.
+If you see a different status, find it here:
+
+| STATUS | What it means | What to do |
+|--------|---------------|------------|
+| `Error` | the same crash, caught just before the next restart | nothing, it's expected here |
+| `ContainerCreating` | the node is still downloading the image, which can take a minute the first time | wait, and look again |
+| `InvalidImageName` | `<YOUR_DOCKERHUB_USER>` is still in `values.yaml` | put in [the right username](#2-the-image) |
+| `ErrImagePull`, `ImagePullBackOff` | the image isn't on Docker Hub under that name and tag, or its repository is private | check both on Docker Hub |
+
+After a change to the chart, run `helm upgrade config-store ./config-store`.
 
 ### Clean up
 
